@@ -2,6 +2,7 @@
 
 Single-page web app that builds a balanced monthly shift schedule for a small support team (two shifts, Monday to Saturday, Sunday off) and checks it against the Polish Labour Code.
 
-Everything runs in the browser. Data stays on each person's device; the team shares requests and schedules with links and codes (WhatsApp friendly).
+- `index.html`: the whole app (served by GitHub Pages). No build step.
+- `worker.js`: the small shared-storage API (Cloudflare Worker + D1). Data is kept per team code; only a hash of the code is stored.
 
-Open `index.html` or the GitHub Pages site. No build step, no server, no tracking.
+Everyone opens the same link on their own phone, enters the team code (or opens the invitation link) and sees the same requests and schedule.

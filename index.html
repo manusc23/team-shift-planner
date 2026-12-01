@@ -761,6 +761,7 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
 (function () {
   'use strict';
   var E = window.Engine;
+  var API = 'https://shiftplan-api.manusc23.workers.dev';
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var DOWL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -789,7 +790,55 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
   var Data = {
     mode: 'local', db: null, user: null, isAdmin: true, canWrite: true,
     getRole: function () { try { return localStorage.getItem('shiftplan:role') || 'organizer'; } catch (e) { return 'organizer'; } },
-    setRole: function (r) { try { localStorage.setItem('shiftplan:role', r); } catch (e) { } if (this.mode === 'local') this.isAdmin = r !== 'member'; },
+
+    cloud: false, code: '', ver: null, ymSynced: null, syncing: null, offline: false, inflight: {}, timer: null, pollOn: false,
+    getCode: function () { try { return localStorage.getItem('shiftplan:code') || ''; } catch (e) { return ''; } },
+    setCode: function (c) { try { if (c) localStorage.setItem('shiftplan:code', c); else localStorage.removeItem('shiftplan:code'); } catch (e) { } this.code = c || ''; this.ver = null; this.ymSynced = null; },
+    api: function (route, opts) {
+      opts = opts || {};
+      var code = opts.code || this.code, post = opts.method === 'POST', url = API + route, init = { cache: 'no-store' };
+      if (post) { init.method = 'POST'; init.headers = { 'content-type': 'text/plain' }; init.body = JSON.stringify(Object.assign({ c: code }, opts.body || {})); }
+      else url += (route.indexOf('?') >= 0 ? '&' : '?') + 'c=' + encodeURIComponent(code);
+      return fetch(url, init).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) { var e = new Error(j.error || 'http_' + r.status); e.code = j.error || ('http_' + r.status); throw e; }
+          return j;
+        });
+      });
+    },
+    pendingNow: function (path) { return !!(pendingSave[path] || this.inflight[path]); },
+    setOffline: function (v) { if (this.offline !== v) { this.offline = v; softRender(); } },
+    applyBulk: function (docs, ym) {
+      var self = this, keep = {}, prev = E.addMonths(ym, -1);
+      function inScope(k) {
+        return k === 'config/main' || k === 'monthmeta/' + ym || k === 'schedules/' + ym || k === 'drafts/' + ym || k === 'schedules/' + prev || k === 'drafts/' + prev || k.indexOf('requests/' + ym + '_') === 0;
+      }
+      Object.keys(docs).forEach(function (path) {
+        keep[path] = 1;
+        if (self.pendingNow(path)) return;
+        if (!mem[path] || JSON.stringify(mem[path]) !== JSON.stringify(docs[path])) self.lset(path, docs[path]);
+      });
+      Object.keys(mem).forEach(function (k) { if (inScope(k) && !keep[k] && !self.pendingNow(k)) self.ldel(k); });
+    },
+    sync: function (force, strict) {
+      var self = this;
+      if (!this.cloud || !this.code) return Promise.resolve();
+      if (this.syncing && !strict) return this.syncing;
+      var ym = S.ym;
+      var p = this.api('/api/ver').then(function (r) {
+        if (!force && r.v === self.ver && self.ymSynced === ym) return;
+        return self.api('/api/bulk?ym=' + ym).then(function (b) { self.ver = b.v; self.ymSynced = ym; self.applyBulk(b.docs || {}, ym); });
+      }).then(function () { self.setOffline(false); }, function (e) { self.setOffline(true); if (strict) throw e; })
+        .then(function () { self.syncing = null; }, function (e) { self.syncing = null; throw e; });
+      this.syncing = p; return p;
+    },
+    startPolling: function () {
+      var self = this;
+      clearInterval(this.timer);
+      this.timer = setInterval(function () { if (!document.hidden) self.sync(false); }, 8000);
+      if (!this.pollOn) { this.pollOn = true; document.addEventListener('visibilitychange', function () { if (!document.hidden) self.sync(false); }); }
+    },
+    setRole: function (r) { try { localStorage.setItem('shiftplan:role', r); } catch (e) { } if (this.mode === 'local' || this.mode === 'cloud') this.isAdmin = r !== 'member'; },
     init: function () {
       var self = this;
       var p = Promise.resolve();
@@ -799,7 +848,8 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
           .catch(function () { self.db = null; });
       }
       return p.then(function () {
-        self.mode = self.db ? 'live' : 'local';
+        self.mode = self.db ? 'live' : (API ? 'cloud' : 'local');
+        if (self.mode === 'cloud') { self.cloud = true; self.code = self.getCode(); self.isAdmin = self.getRole() !== 'member'; self.canWrite = true; return; }
         if (!self.db) { self.isAdmin = self.getRole() !== 'member'; self.canWrite = true; return; }
         var u = self.user;
         return Promise.resolve(u && u.canEdit ? u.canEdit() : false).then(function (v) { self.isAdmin = !!v; })
@@ -809,12 +859,12 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
       });
     },
     lget: function (path) {
-      try { var v = localStorage.getItem('shiftplan:' + path); if (v) return JSON.parse(v); } catch (e) { }
+      if (!this.cloud) { try { var v = localStorage.getItem('shiftplan:' + path); if (v) return JSON.parse(v); } catch (e) { } }
       return mem[path] ? clone(mem[path]) : null;
     },
     lset: function (path, obj) {
       mem[path] = clone(obj);
-      try { localStorage.setItem('shiftplan:' + path, JSON.stringify(obj)); } catch (e) { }
+      if (!this.cloud) { try { localStorage.setItem('shiftplan:' + path, JSON.stringify(obj)); } catch (e) { } }
       (watchers[path] || []).forEach(function (cb) { cb(clone(obj)); });
       var coll = path.split('/')[0];
       (watchers['*' + coll] || []).forEach(function (cb) { cb(); });
@@ -841,7 +891,7 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
       function load() {
         var o = {};
         var keys = Object.keys(mem);
-        try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i).replace('shiftplan:', '')); } catch (e) { }
+        if (!self.cloud) try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i).replace('shiftplan:', '')); } catch (e) { }
         keys.forEach(function (k) { if (k.indexOf('requests/' + ym + '_') === 0) { var v = self.lget(k); if (v && v.mid) o[v.mid] = v; } });
         cb(o);
       }
@@ -851,14 +901,24 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
     },
     getDoc: function (path) {
       if (this.db) return this.db.doc(path).get().then(function (s) { return s.exists ? s.data() : null; }).catch(function () { return null; });
+      if (this.cloud) {
+        if (mem[path]) return Promise.resolve(clone(mem[path]));
+        return this.api('/api/doc?p=' + encodeURIComponent(path)).then(function (r) { return r.data || null; }).catch(function () { return null; });
+      }
       return Promise.resolve(this.lget(path));
     },
     setDoc: function (path, obj) {
       if (this.db) return this.db.doc(path).set(obj);
+      if (this.cloud) {
+        var self = this; this.lset(path, obj); this.inflight[path] = (this.inflight[path] || 0) + 1;
+        return this.api('/api/set', { method: 'POST', body: { p: path, data: obj } }).then(function () { self.inflight[path]--; if (!self.inflight[path]) delete self.inflight[path]; self.setOffline(false); },
+          function (e) { self.inflight[path]--; if (!self.inflight[path]) delete self.inflight[path]; self.setOffline(true); throw e; });
+      }
       this.lset(path, obj); return Promise.resolve();
     },
     delDoc: function (path) {
       if (this.db) return this.db.doc(path).delete();
+      if (this.cloud) { this.ldel(path); return this.api('/api/del', { method: 'POST', body: { p: path } }); }
       this.ldel(path); return Promise.resolve();
     }
   };
@@ -904,6 +964,7 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
     S.unsubs.push(Data.watchDoc('monthmeta/' + ym, function (d) { if (S.ym !== ym) return; S.meta = d; softRender(); }));
     S.unsubs.push(Data.watchDoc('schedules/' + ym, function (d) { if (S.ym !== ym) return; S.pub = d; recompute(); softRender(); }));
     if (Data.isAdmin) S.unsubs.push(Data.watchDoc('drafts/' + ym, function (d) { if (S.ym !== ym) return; S.draft = d; recompute(); softRender(); }));
+    if (Data.cloud) Data.sync(false);
   }
   function changeMonth(n) {
     S.ym = E.addMonths(S.ym, n); S.reqs = {}; S.meta = null; S.draft = null; S.pub = null; S.ctx = null; S.confirmPublish = false; S.menu = null;
@@ -1099,6 +1160,47 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
     } else S.importMsg = 'Team loaded. Choose your name in the Requests tab.';
   }
 
+
+  /* ---------------- team code (cloud mode) ---------------- */
+  function normCode(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function fmtCode(c) { return String(c || '').replace(/(.{4})(?=.)/g, '$1-'); }
+  function genCode() { var al = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', a = new Uint8Array(12), t = ''; crypto.getRandomValues(a); for (var i = 0; i < 12; i++) t += al[a[i] % al.length]; return t; }
+  function inviteLink(code) { return baseUrl() + '#j=' + code; }
+  function inviteText(code) { return 'Shift planner for our team: ' + inviteLink(code) + '\nTeam code (if it asks for one): ' + fmtCode(code); }
+  function loginView() {
+    var L = S.login, h = '<div class="wrap" style="max-width:520px;padding-top:32px"><div class="card"><div class="stack"><div class="brand"><h1>Team Shift Planner</h1><span>Mon to Sat, Sunday off · Polish Labour Code checks</span></div>';
+    if (L.stage === 'created') {
+      h += '<h2>Team created</h2><p class="hint">Send the invitation to your colleagues on WhatsApp. They open the link, pick their name and fill in their requests from their own phone. Keep the code: it is the only way into the team.</p><div class="notice info mono" style="font-size:16px;letter-spacing:.05em">' + esc(fmtCode(L.code)) + '</div><div class="row"><button class="btn primary" data-act="copyinvite">Copy invitation</button><button class="btn" data-act="logincontinue">Open the planner</button></div>';
+    } else if (L.stage === 'offline') {
+      h += '<h2>Cannot reach the server</h2><p class="hint">Check your connection and try again.</p><div class="row"><button class="btn primary" data-act="retrylogin">Try again</button></div>';
+    } else {
+      h += '<p class="hint">Enter the team code you received from your organizer.</p><div class="field"><label for="tc">Team code</label><input id="tc" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" data-act="logininput" value="' + esc(L.input) + '"></div>' +
+        (L.msg ? '<div class="notice bad">' + esc(L.msg) + '</div>' : '') +
+        '<div class="row"><button class="btn primary" data-act="join"' + (L.busy ? ' disabled' : '') + '>Join team</button></div>' +
+        '<hr style="border:0;border-top:1px solid var(--line);width:100%;margin:6px 0"><p class="hint">Setting this up for the first time? Create the team. Leave the code empty to get a new one, or type your own (at least 8 letters or numbers).</p><div class="row"><button class="btn" data-act="createteam"' + (L.busy ? ' disabled' : '') + '>Create a new team</button></div>';
+    }
+    return h + '</div></div></div>';
+  }
+  function loginScreen(msg) { return new Promise(function (resolve) { S.login = { stage: 'form', input: '', msg: msg || '', busy: false, resolve: resolve }; render(); }); }
+  async function cloudStart() {
+    var m = /^#j=([A-Za-z0-9-]{8,80})$/.exec(location.hash || ''), msg = '';
+    if (m) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+      var c = normCode(m[1]);
+      try { await Data.api('/api/join', { code: c }); Data.setCode(c); Data.setRole('member'); } catch (e) { msg = e && e.code === 'unknown_team' ? 'That invitation is not valid.' : 'Cannot reach the server. Try again.'; }
+    }
+    for (;;) {
+      if (!Data.code) { await loginScreen(msg); msg = ''; }
+      try { await Data.api('/api/join'); await Data.sync(true, true); break; }
+      catch (e) {
+        if (e && (e.code === 'unknown_team' || e.code === 'bad_code')) { Data.setCode(''); msg = 'This team code is not valid.'; continue; }
+        await new Promise(function (resolve) { S.login = { stage: 'offline', resolve: resolve }; render(); });
+      }
+    }
+    S.login = null;
+    Data.startPolling();
+  }
+
   /* ---------------- views ---------------- */
   function roleBadge() {
     if (Data.isAdmin) return '<span class="badge ok">Organizer</span>';
@@ -1106,7 +1208,7 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
     return '<span class="badge warn">View only</span>';
   }
   function header() {
-    var mode = Data.mode === 'live' ? '<span class="badge ok">Shared live</span>' : '<span class="badge warn" title="Requests and schedules are stored in this browser. Use the share buttons to send them to the team.">On this device</span>';
+    var mode = (Data.mode === 'live' || Data.mode === 'cloud') ? '<span class="badge ok">Shared live</span>' : '<span class="badge warn" title="Requests and schedules are stored in this browser. Use the share buttons to send them to the team.">On this device</span>';
     return '<header class="top"><div class="wrap">' +
       '<div class="brand"><h1>Team Shift Planner</h1><span>Mon to Sat, Sunday off · Polish Labour Code checks</span></div>' +
       '<div class="badges">' + mode + roleBadge() + '</div>' +
@@ -1120,10 +1222,11 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
 
   function banner() {
     var out = '';
-    if (!S.cfgSaved && S.loaded && !(Data.mode === 'local' && !Data.isAdmin)) out += '<div class="notice info">Team settings have not been saved yet, so the page shows placeholder names. ' + (Data.isAdmin ? 'Open Settings, enter your names and save.' : 'Ask the organizer to finish Settings.') + '</div>';
+    if (!S.cfgSaved && S.loaded && !(Data.mode !== 'live' && !Data.isAdmin)) out += '<div class="notice info">Team settings have not been saved yet, so the page shows placeholder names. ' + (Data.isAdmin ? 'Open Settings, enter your names and save.' : 'Ask the organizer to finish Settings.') + '</div>';
     if (S.slow && !S.loaded) out += '<div class="notice bad">The shared data cannot be reached yet. What you see may be out of date.</div>';
+    if (Data.mode === 'cloud' && Data.offline) out += '<div class="notice bad">Cannot reach the server right now. Changes may not be saved yet; the page keeps trying.</div>';
     if (S.importMsg) out += '<div class="notice info">' + esc(S.importMsg) + '</div>';
-    if (Data.mode === 'local' && !Data.isAdmin && !S.meChosen && S.tab === 'requests') out += '<div class="notice bad">Choose your name in "Requests for" before you start, so your requests go out under the right name.</div>';
+    if (Data.mode !== 'live' && !Data.isAdmin && !S.meChosen && S.tab === 'requests') out += '<div class="notice bad">Choose your name in "Requests for" before you start, so your requests go out under the right name.</div>';
     if (S.shareBox) out += '<div class="card"><h2>Copy this text</h2><p class="hint">Automatic copy was blocked. Select everything below, copy it and paste it into WhatsApp.</p><textarea id="sharebox" readonly rows="6">' + esc(S.shareBox.text) + '</textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="closebox">Close</button></div></div>';
     return out;
   }
@@ -1325,6 +1428,12 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
   function setupTab() {
     var c = S.cfgEdit || S.cfg, dis = Data.isAdmin ? '' : ' disabled';
     var h = '';
+    if (Data.mode === 'cloud') {
+      h += '<div class="card"><h2>Team access</h2><p class="hint">Everyone opens the same link on their own phone and sees the same data. Send the invitation in your WhatsApp group.</p><div class="row"><span class="mono">' + esc(fmtCode(Data.code)) + '</span><button class="btn primary" data-act="invitecopy">Copy invitation</button><button class="btn" data-act="invitelink">Copy link only</button></div>' +
+        '<div class="row" style="margin-top:10px"><span class="muted small">' + (Data.isAdmin ? 'This device is in organizer mode.' : 'This device is in team member mode.') + '</span>' +
+        (Data.isAdmin ? '<button class="btn small ghost" data-act="role" data-r="member">Switch to team member</button>' : '<button class="btn small ghost" data-act="role" data-r="organizer">Switch to organizer</button>') +
+        '<span class="grow"></span><button class="btn small ghost danger" data-act="leaveteam">Leave this team on this device</button></div></div>';
+    }
     if (Data.mode === 'local') {
       h += '<div class="card"><h2>Share with the team</h2>' + (Data.isAdmin ?
         '<p class="hint">1. Enter the names below and press Save settings. 2. Copy the team link and post it in your WhatsApp group. Everyone who opens it gets the same names and shifts, and picks their own name.</p><div class="row"><button class="btn primary" data-act="teamlink"' + (S.cfgSaved ? '' : ' disabled') + '>Copy team link</button>' + (S.cfgSaved ? '' : '<span class="muted small">Save your settings first.</span>') + '<span class="grow"></span><span class="muted small">This device is in organizer mode.</span><button class="btn small ghost" data-act="role" data-r="member">Switch to team member</button></div>' :
@@ -1380,6 +1489,7 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
   /* ---------------- render ---------------- */
   function render() {
     var root = $('#app'); if (!root) return;
+    if (S.login) { root.innerHTML = loginView(); return; }
     var gw = $('.gridwrap'), left = gw ? gw.scrollLeft : 0;
     var body = S.tab === 'schedule' ? scheduleTab() : S.tab === 'requests' ? requestsTab() : settingsTab();
     root.innerHTML = header() + '<div class="wrap"><main>' + banner() + body + '</main></div>';
@@ -1480,6 +1590,30 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
     },
     resetcfg: function () { S.dirty = false; S.cfgEdit = clone(S.cfg); render(); },
     closebox: function () { S.shareBox = null; render(); },
+    invitecopy: function () { copyText(inviteText(Data.code), 'Invitation copied. Paste it in your WhatsApp group.'); },
+    invitelink: function () { copyText(inviteLink(Data.code), 'Link copied. Paste it in your WhatsApp group.'); },
+    leaveteam: function () { if (window.confirm('Leave this team on this device? You can join again with the team code.')) { Data.setCode(''); Data.setRole('organizer'); location.reload(); } },
+    join: function () {
+      var L = S.login; if (!L || L.busy) return;
+      var el = $('#tc'); if (el) L.input = el.value;
+      var c = normCode(L.input);
+      if (c.length < 8) { L.msg = 'Enter the full team code.'; render(); return; }
+      L.busy = true; L.msg = ''; render();
+      Data.api('/api/join', { code: c }).then(function () { Data.setCode(c); Data.setRole('member'); L.resolve(); },
+        function (e) { L.busy = false; L.msg = e && e.code === 'unknown_team' ? 'No team found with that code. Check it and try again.' : 'Cannot reach the server. Try again.'; render(); });
+    },
+    createteam: function () {
+      var L = S.login; if (!L || L.busy) return;
+      var el = $('#tc'); if (el) L.input = el.value;
+      var c = normCode(L.input) || genCode();
+      if (c.length < 8) { L.msg = 'A custom code needs at least 8 letters or numbers.'; render(); return; }
+      L.busy = true; L.msg = ''; render();
+      Data.api('/api/create', { method: 'POST', code: c }).then(function () { Data.setCode(c); Data.setRole('organizer'); S.login = { stage: 'created', code: c, resolve: L.resolve }; render(); },
+        function (e) { L.busy = false; L.msg = e && e.code === 'exists' ? 'That code is already taken. Leave it empty for a new one, or choose another.' : 'Cannot reach the server. Try again.'; render(); });
+    },
+    copyinvite: function () { if (S.login) copyText(inviteText(S.login.code), 'Invitation copied. Paste it in your WhatsApp group.'); },
+    logincontinue: function () { if (S.login && S.login.resolve) S.login.resolve(); },
+    retrylogin: function () { if (S.login && S.login.resolve) S.login.resolve(); },
     imptext: function () { },
     role: function (t) {
       Data.setRole(t.dataset.r); S.menu = null; S.importMsg = '';
@@ -1531,19 +1665,20 @@ input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.dataset && t.dataset.member !== undefined && S.cfgEdit) { S.cfgEdit.members[+t.dataset.member].name = t.value; markDirty(); }
+    else if (t.dataset && t.dataset.act === 'logininput' && S.login) S.login.input = t.value;
     else if (t.dataset && t.dataset.act === 'imptext') S.impText = t.value;
     else if (t.dataset && t.dataset.act === 'note') updateReq(function (rq) { rq.note = t.value; }, true);
   });
   document.addEventListener('focusout', function () { if (S.pending) setTimeout(function () { var a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); }, 60); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); if (e.key === 'Enter' && S.login && e.target && e.target.id === 'tc') actions.join(); });
 
-  window.addEventListener('hashchange', function () { if (/^#[ts]=/.test(location.hash || '')) location.reload(); });
+  window.addEventListener('hashchange', function () { if (/^#[tsj]=/.test(location.hash || '')) location.reload(); });
 
   /* ---------------- start ---------------- */
-  recompute(); render();
-  Data.init().then(function () { return importFromHash().catch(function () { toast('That link could not be read.'); }); }).then(function () {
-    recompute(); render(); subscribeConfig(); subscribeMonth();
-  });
+  if (!API) { recompute(); render(); }
+  Data.init().then(function () { return importFromHash().catch(function () { toast('That link could not be read.'); }); })
+    .then(function () { return Data.mode === 'cloud' ? cloudStart() : null; })
+    .then(function () { recompute(); render(); subscribeConfig(); subscribeMonth(); });
 })();
 
 </script>
