@@ -373,6 +373,21 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
+/* civil contract */
+.tool.t-CAM { --c: var(--am); --cb: var(--am-bg); } .tool.t-CPM { --c: var(--pm); --cb: var(--pm-bg); } .tool.t-CANY { --c: var(--accent); --cb: var(--accent-soft); }
+.cal .day.on-CAM { background: var(--am-bg); border-color: var(--am); }
+.cal .day.on-CPM { background: var(--pm-bg); border-color: var(--pm); }
+.cal .day.on-CANY { background: var(--accent-soft); border-color: var(--accent); }
+.chip.ANY { background: var(--accent-soft); color: var(--ink); }
+.c.r-CAM { background: var(--am); color: var(--surface); font-size: 11px; }
+.c.r-CPM { background: var(--pm); color: var(--surface); font-size: 11px; }
+.c.r-CANY { background: var(--accent); color: var(--accent-ink); font-size: 11px; }
+.who.w-CAM { background: var(--am); color: var(--surface); } .who.w-CAM b { color: var(--surface); }
+.who.w-CPM { background: var(--pm); color: var(--surface); } .who.w-CPM b { color: var(--surface); }
+.who.w-CANY { background: var(--accent); color: var(--accent-ink); } .who.w-CANY b { color: var(--accent-ink); }
+.tag { font-size: 10.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 6px; vertical-align: 1px; }
+.members .row { align-items: center; }
+
 </style>
 </head>
 <body>
@@ -515,7 +530,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       startH: [0, hm(cfg.shifts.AM.start), hm(cfg.shifts.PM.start), 0],
       endH: [0, hm(cfg.shifts.AM.end), hm(cfg.shifts.PM.end), 0],
       wAM: cfg.dropFirst === 'PM' ? 1.4 : 1, wPM: cfg.dropFirst === 'AM' ? 1.4 : 1,
-      fixed: [], offReq: [], wish: [], wkOff: [], satPref: [], share: [], reqs: [], ptoCount: [],
+      civil: [], fixed: [], offReq: [], wish: [], wkOff: [], satPref: [], share: [], reqs: [], ptoCount: [],
       pinned: [], free: [], wkOpen: new Int16Array(nW), wkTarget: new Float64Array(nW),
       bufCap: new Int16Array(nW), bufCred: new Float64Array(nW), ignoredPto: []
     };
@@ -529,7 +544,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     cfg.members.forEach(function (mem, p) {
       var rq = normReq(reqs[mem.id]); pr.reqs.push(rq);
       var fx = new Int8Array(N).fill(-1), off = new Uint8Array(N), wish = new Uint8Array(N);
-      var pto = 0, pins = 0, free = [];
+      var pto = 0, pins = 0, free = [], civil = !!mem.civil; pr.civil.push(civil);
       var cells = (draft && draft.cells && draft.cells[mem.id]) || {};
       var pin = (draft && draft.pins && draft.pins[mem.id]) || {};
       for (var i = 0; i < N; i++) {
@@ -544,6 +559,10 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
           continue;
         }
         var r = rq.days[d.date];
+        if (civil) { // civil contract: what they ask for is what they get
+          if (r === 'CAM') fx[i] = 1; else if (r === 'CPM') fx[i] = 2; else if (r === 'CANY') free.push(i); else fx[i] = 0;
+          continue;
+        }
         if (r === 'PTO') { fx[i] = 3; pto++; continue; }
         if (r === 'OFF') off[i] = 1;
         else if (r === 'POFF') wish[i] = 1;
@@ -565,6 +584,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 
   /* ---------- cost ---------- */
   function personCost(pr, p, row) {
+    if (pr.civil[p]) return 0;
     var N = pr.N, days = pr.days, nW = pr.nW, lim = pr.limits;
     var wkCap = pr.bufCap, wkCred = pr.bufCred;
     wkCap.fill(0); wkCred.fill(0);
@@ -652,6 +672,13 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     for (i = P - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
     var lim = pr.limits;
     order.forEach(function (p) {
+      if (pr.civil[p]) {
+        pr.free[p].forEach(function (i) {
+          var cc = pr.days[i].cov, dA = cc.iAM - a[i], dB = cc.iPM - b[i], s = dA >= dB ? 1 : 2;
+          st[p][i] = s; if (s === 1) a[i]++; else b[i]++;
+        });
+        return;
+      }
       var wkc = new Int16Array(pr.nW), worked = 0, k;
       for (i = 0; i < N; i++) if (st[p][i] === 1 || st[p][i] === 2) { worked++; wkc[pr.days[i].wk]++; }
       var need = Math.max(0, pr.T - pr.ptoCount[p] - worked);
@@ -794,7 +821,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var P = pr.P, N = pr.N, i, p;
     var satTotals = [];
     for (p = 0; p < P; p++) {
-      var row = st[p], mem = cfg.members[p], W = 0, PM = 0, sat = 0, pto = 0, run = 0, maxRun = 0;
+      var row = st[p], mem = cfg.members[p], civil = !!pr.civil[p], W = 0, PM = 0, sat = 0, pto = 0, run = 0, maxRun = 0;
       var wkCap = new Int16Array(pr.nW), offDenied = [], unmet = [], hol = [];
       var intervals = []; // [startMin, endMin] absolute from grid start
       for (i = 0; i < N; i++) {
@@ -816,13 +843,13 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         if (s === 3 && d.inMonth) pto++;
       }
       // daily rest
-      for (var k = 1; k < intervals.length; k++) {
+      for (var k = 1; !civil && k < intervals.length; k++) {
         var gapH = (intervals[k][0] - intervals[k - 1][1]) / 60;
         if (gapH < lim.restH) issues.push({ sev: 'legal', cat: 'legal', p: p, date: pr.days[intervals[k][2]].date,
           msg: mem.name + ': only ' + gapH.toFixed(1) + ' h rest before ' + fmtD(pr.days[intervals[k][2]].date) + ' (minimum ' + lim.restH + ' h).' });
       }
       // weekly rest 35h (longest gap overlapping each Mon-Sun week)
-      for (var wi = 0; wi < pr.nW; wi++) {
+      for (var wi = 0; !civil && wi < pr.nW; wi++) {
         var ws = wi * 7 * 1440, we = ws + 7 * 1440, best = 0, prevEnd = ws - 7 * 1440;
         // gaps between consecutive shifts (and window edges)
         var seq = intervals.slice();
@@ -840,14 +867,14 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         if (wkCap[wi] * 8 > 48) issues.push({ sev: 'legal', cat: 'legal', p: p, msg: mem.name + ': ' + wkCap[wi] * 8 + ' h in the week of ' + fmtD(pr.days[wi * 7].date) + ' (limit 48 h).' });
         else if (wkCap[wi] > lim.maxWeek) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + wkCap[wi] + ' shifts in the week of ' + fmtD(pr.days[wi * 7].date) + ' (your limit is ' + lim.maxWeek + ').' });
       }
-      if (maxRun > lim.maxConsec) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + maxRun + ' working days in a row (limit ' + lim.maxConsec + ').' });
+      if (!civil && maxRun > lim.maxConsec) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + maxRun + ' working days in a row (limit ' + lim.maxConsec + ').' });
       var credit = W + pto;
-      if (credit > pr.T) issues.push({ sev: 'legal', cat: 'legal', p: p, msg: mem.name + ': ' + credit * pr.norm.shiftH + ' h planned, ' + pr.norm.normH + ' h is the monthly norm: ' + (credit - pr.T) + ' shift(s) would be overtime.' });
+      if (civil) { /* no Labour Code norm for civil contracts */ } else if (credit > pr.T) issues.push({ sev: 'legal', cat: 'legal', p: p, msg: mem.name + ': ' + credit * pr.norm.shiftH + ' h planned, ' + pr.norm.normH + ' h is the monthly norm: ' + (credit - pr.T) + ' shift(s) would be overtime.' });
       else if (credit < pr.T) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + credit * pr.norm.shiftH + ' h planned, ' + pr.norm.normH + ' h is the monthly norm: ' + (pr.T - credit) + ' shift(s) short.' });
       offDenied.forEach(function (dt) { issues.push({ sev: 'info', cat: 'request', p: p, date: dt, msg: mem.name + ': day-off request on ' + fmtD(dt) + ' could not be granted.' }); });
       if (unmet.length) issues.push({ sev: 'info', cat: 'request', p: p, msg: mem.name + ': ' + unmet.length + ' wish(es) not met: ' + unmet.join('; ') + '.' });
-      satTotals.push(sat);
-      people.push({ id: mem.id, name: mem.name, worked: W, pto: pto, credit: credit, T: pr.T, hours: credit * pr.norm.shiftH,
+      if (!civil) satTotals.push(sat);
+      people.push({ id: mem.id, name: mem.name, worked: W, pto: pto, credit: credit, T: civil ? null : pr.T, civil: civil, hours: credit * pr.norm.shiftH,
         pm: PM, pmShare: W ? PM / W : 0, sat: sat, maxRun: maxRun, offDenied: offDenied.length, unmet: unmet.length, holWork: hol.length });
     }
     // coverage
@@ -855,7 +882,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     for (i = 0; i < N; i++) {
       var d2 = pr.days[i]; if (!d2.open) continue; openDays++;
       var a = 0, b = 0, names = [];
-      for (p = 0; p < P; p++) { var s2 = st[p][i]; if (s2 === 1) a++; else if (s2 === 2) b++; if ((s2 === 1 || s2 === 2) && d2.hol) names.push(cfg.members[p].name); }
+      for (p = 0; p < P; p++) { var s2 = st[p][i]; if (s2 === 1) a++; else if (s2 === 2) b++; if ((s2 === 1 || s2 === 2) && d2.hol && !pr.civil[p]) names.push(cfg.members[p].name); }
       var c = d2.cov, status = 'ok';
       if (a < c.mAM || b < c.mPM) status = 'low'; else if (a < c.iAM || b < c.iPM) status = 'under';
       if (status === 'low') { cMin++; issues.push({ sev: 'error', cat: 'coverage', date: d2.date, msg: fmtD(d2.date) + ': ' + a + ' morning / ' + b + ' evening, below the minimum (' + c.mAM + '/' + c.mPM + ').' }); }
@@ -863,6 +890,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       if (d2.hol && names.length) issues.push({ sev: 'info', cat: 'legal', date: d2.date, msg: d2.hol.name + ' ' + fmtD(d2.date) + ': ' + names.join(', ') + ' work a public holiday. They are owed another day off in the same settlement period; the monthly total already equals the norm, so check consent with HR.' });
       dayRows.push({ i: i, date: d2.date, am: a, pm: b, cov: c, status: status });
     }
+    if (!satTotals.length) satTotals.push(0);
     var sMax = Math.max.apply(null, satTotals), sMin = Math.min.apply(null, satTotals);
     if (sMax - sMin > 1) issues.push({ sev: 'info', cat: 'fairness', msg: 'Saturdays are uneven: ' + sMin + ' to ' + sMax + ' per person.' });
     var rank = { legal: 0, error: 1, warn: 2, info: 3 };
@@ -898,8 +926,11 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     { k: 'OFF', label: 'OFF', sub: 'day off request', chip: 'OFF', short: 'OFF', tip: 'A day you need off. Granted whenever coverage allows.' },
     { k: 'PAM', label: 'Morning', sub: 'morning shift wish', chip: 'AM', short: 'AM', tip: 'If you work that day, you would like the morning shift.' },
     { k: 'PPM', label: 'Evening', sub: 'evening shift wish', chip: 'PM', short: 'PM', tip: 'If you work that day, you would like the evening shift.' },
-    { k: 'CLR', label: 'Clear', sub: 'remove a request', chip: 'OFF', short: '', tip: 'Remove a request from a day.' },
-    { k: 'POFF', label: 'Prefer off', sub: '', chip: 'OFF', short: 'off?', tip: '', hidden: true }
+    { k: 'CAM', label: 'Morning', sub: 'I work this morning', chip: 'AM', short: 'AM', civil: true, tip: 'You will work the morning shift that day.' },
+    { k: 'CPM', label: 'Evening', sub: 'I work this evening', chip: 'PM', short: 'PM', civil: true, tip: 'You will work the evening shift that day.' },
+    { k: 'CANY', label: 'Either', sub: 'morning or evening', chip: 'ANY', short: 'Any', civil: true, tip: 'You will work that day; the planner picks morning or evening.' },
+    { k: 'POFF', label: 'Prefer off', sub: '', chip: 'OFF', short: 'off?', tip: '', hidden: true },
+    { k: 'CLR', label: 'Clear', sub: 'remove a request', chip: 'OFF', short: '', tip: 'Remove a request from a day.' }
   ];
   var SHIFT_PREF = [[-2, 'Strong morning'], [-1, 'Morning'], [0, 'No preference'], [1, 'Evening'], [2, 'Strong evening']];
   var SAT_PREF = [[-1, 'Avoid if possible'], [0, 'No preference'], [1, 'Happy to work more']];
@@ -1235,7 +1266,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var code = await pack({ t: 'req', ym: S.ym, mid: S.me, name: m.name, rq: { days: days, shiftPref: rq.shiftPref, satPref: rq.satPref, wkOff: rq.wkOff, note: rq.note } });
     var sp = SHIFT_PREF.filter(function (x) { return x[0] === rq.shiftPref; })[0], sat = SAT_PREF.filter(function (x) { return x[0] === rq.satPref; })[0];
     var L = ['Shift requests · ' + m.name + ' · ' + monthLabel(S.ym)];
-    var parts = [['PTO', 'PTO'], ['OFF', 'OFF'], ['PAM', 'Morning wish'], ['PPM', 'Evening wish']].map(function (x) { var d = listDays({ days: days }, x[0]); return d ? x[1] + ': ' + d : ''; }).filter(Boolean);
+    var parts = [['PTO', 'PTO'], ['OFF', 'OFF'], ['PAM', 'Morning wish'], ['PPM', 'Evening wish'], ['CAM', 'Works mornings'], ['CPM', 'Works evenings'], ['CANY', 'Works (either shift)']].map(function (x) { var d = listDays({ days: days }, x[0]); return d ? x[1] + ': ' + d : ''; }).filter(Boolean);
     L.push(parts.length ? parts.join(' · ') : 'No day-specific requests');
     L.push('Prefers: ' + sp[1].toLowerCase() + ' · Saturdays: ' + sat[1].toLowerCase() + (rq.wkOff.length ? ' · Rather off: ' + rq.wkOff.map(function (i) { return DOW[i]; }).join(', ') : ''));
     if (rq.note) L.push('Note: ' + rq.note);
@@ -1244,7 +1275,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
   async function importRequests(text) {
     var codes = findCodes(text), ok = [], bad = 0, other = {};
-    var VALID = { PTO: 1, OFF: 1, POFF: 1, PAM: 1, PPM: 1 };
+    var VALID = { PTO: 1, OFF: 1, POFF: 1, PAM: 1, PPM: 1, CAM: 1, CPM: 1, CANY: 1 };
     for (var i = 0; i < codes.length; i++) {
       var o = await unpack(codes[i]);
       if (!o || o.t !== 'req' || !o.rq || !/^\d{4}-\d{2}$/.test(o.ym || '')) { bad++; continue; }
@@ -1366,9 +1397,18 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
 
   /* ---- schedule tab ---- */
+  function isCivilId(id) { var m = S.cfg.members.filter(function (x) { return x.id === id; })[0]; return !!(m && m.civil); }
+  function curTool(civil) {
+    var info = TOOLS.filter(function (x) { return x.k === S.tool; })[0];
+    if (civil) return info && (info.civil || S.tool === 'CLR') ? S.tool : 'CAM';
+    return info && info.civil ? 'PTO' : S.tool;
+  }
   function capacityFacts(pr) {
     var supply = 0, ideal = 0, min = 0, totalPto = 0;
-    pr.cfg.members.forEach(function (m, p) { supply += Math.max(0, pr.T - pr.ptoCount[p]); totalPto += pr.ptoCount[p]; });
+    pr.cfg.members.forEach(function (m, p) {
+      if (m.civil) { pr.days.forEach(function (d) { var v = pr.reqs[p].days[d.date]; if (d.inMonth && d.open && (v === 'CAM' || v === 'CPM' || v === 'CANY')) supply++; }); return; }
+      supply += Math.max(0, pr.T - pr.ptoCount[p]); totalPto += pr.ptoCount[p];
+    });
     pr.days.forEach(function (d) { if (d.open) { ideal += d.cov.iAM + d.cov.iPM; min += d.cov.mAM + d.cov.mPM; } });
     return { supply: supply, ideal: ideal, min: min, pto: totalPto };
   }
@@ -1479,17 +1519,17 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     h += '<th class="stat">Shifts</th><th class="stat">Hours</th><th class="stat">PM %</th><th class="stat">Sat</th></tr></thead><tbody>';
     cfg.members.forEach(function (m, p) {
       var pp = an.people[p], pins = (S.draft && S.draft.pins && S.draft.pins[m.id]) || {};
-      h += '<tr><td class="name">' + esc(m.name) + '</td>';
+      h += '<tr><td class="name">' + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
         var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (d.dow === 0 ? ' mon' : '');
-        if (edit && s !== 3) cls += ' edit';
+        var ed = edit && s !== 3 && !m.civil; if (ed) cls += ' edit';
         if (pr.offReq[p][d.i]) cls += s === 1 || s === 2 ? ' denied' : ' wantoff';
         if (pins[d.date] && Data.isAdmin) cls += ' pinned';
-        h += '<td class="' + cls + '" ' + (edit && s !== 3 ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date)) + '">' + (s === 0 ? '·' : nm) + '</td>';
+        h += '<td class="' + cls + '" ' + (ed ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date)) + '">' + (s === 0 ? '·' : nm) + '</td>';
       });
-      var bad = pp.credit !== pp.T;
-      h += '<td class="stat' + (bad ? ' bad' : '') + '">' + pp.credit + '/' + pp.T + '</td><td class="stat' + (bad ? ' bad' : '') + '">' + pp.hours + '</td><td class="stat">' + Math.round(pp.pmShare * 100) + '</td><td class="stat">' + pp.sat + '</td></tr>';
+      var bad = !m.civil && pp.credit !== pp.T;
+      h += '<td class="stat' + (bad ? ' bad' : '') + '">' + (m.civil ? pp.credit : pp.credit + '/' + pp.T) + '</td><td class="stat' + (bad ? ' bad' : '') + '">' + pp.hours + '</td><td class="stat">' + Math.round(pp.pmShare * 100) + '</td><td class="stat">' + pp.sat + '</td></tr>';
     });
     h += '</tbody><tfoot>';
     ['am', 'pm'].forEach(function (k) {
@@ -1528,7 +1568,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 
   /* ---- requests tab ---- */
   function memberSelect() {
-    return '<div class="field"><label for="me">Requests for</label><select id="me" data-act="me">' + S.cfg.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === S.me ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select></div>';
+    return '<div class="field"><label for="me">Requests for</label><select id="me" data-act="me">' + S.cfg.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === S.me ? ' selected' : '') + '>' + esc(m.name) + (m.civil ? ' (civil)' : '') + '</option>'; }).join('') + '</select></div>';
   }
   function requestsTab() {
     var sub = '<div class="row"><div class="sub full"><button data-act="sub" data-s="mine" aria-pressed="' + (S.sub === 'mine') + '">My requests</button><button data-act="sub" data-s="all" aria-pressed="' + (S.sub === 'all') + '">Team overview</button></div><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div>';
@@ -1543,10 +1583,11 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (closed) html += '<div class="notice">' + (Data.isAdmin ? 'Requests are closed for the team. You can still edit as organizer.' : 'The organizer closed requests for ' + monthLabel(S.ym) + '. Your entries are read-only.') + (S.meta.deadline ? ' Deadline was ' + esc(S.meta.deadline) + '.' : '') + '</div>';
     else if (S.meta && S.meta.deadline) html += '<div class="notice info">Please send your requests by <b>' + esc(S.meta.deadline) + '</b>.</div>';
     if (!Data.canWrite) html += '<div class="notice">You have view-only access. Ask the organizer to share the page with you as Contributor so your requests can be saved.</div>';
-    var counts = { PTO: 0, OFF: 0, PAM: 0, PPM: 0 };
+    var counts = { PTO: 0, OFF: 0, PAM: 0, PPM: 0, CAM: 0, CPM: 0, CANY: 0 };
     Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0 && counts[rq.days[k]] !== undefined) counts[rq.days[k]]++; });
-    var tools = TOOLS.filter(function (t) { return !t.hidden; }).map(function (t) {
-      return '<button class="tool t-' + t.k + '" data-act="tool" data-k="' + t.k + '" aria-pressed="' + (S.tool === t.k) + '" title="' + esc(t.tip) + '"><b>' + t.label + '</b>' + (counts[t.k] ? '<i class="cnt">' + counts[t.k] + '</i>' : '') + '<small>' + t.sub + '</small></button>';
+    var civil = isCivilId(S.me), cur = curTool(civil);
+    var tools = TOOLS.filter(function (t) { return civil ? (t.civil || t.k === 'CLR') : (!t.hidden && !t.civil); }).map(function (t) {
+      return '<button class="tool t-' + t.k + '" data-act="tool" data-k="' + t.k + '" aria-pressed="' + (cur === t.k) + '" title="' + esc(t.tip) + '"><b>' + t.label + '</b>' + (counts[t.k] ? '<i class="cnt">' + counts[t.k] + '</i>' : '') + '<small>' + t.sub + '</small></button>';
     }).join('') +
       '<button class="tool t-RANGE" data-act="range" aria-pressed="' + S.rangeMode + '" title="Apply the selected type to several days: tap the first day, then the last"><b>Range</b><small>' + (S.rangeMode ? (S.anchor ? 'now tap the last day' : 'tap the first day') : 'several days at once') + '</small></button>';
     var cal = DOW.map(function (d) { return '<div class="h">' + d + '</div>'; }).join('');
@@ -1557,11 +1598,12 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       var t = TOOLS.filter(function (x) { return x.k === v; })[0];
       cal += '<button class="day' + (v ? ' on-' + v : '') + (d.hol ? ' hol' : '') + (S.rangeMode && S.anchor === d.date ? ' anchor' : '') + (d.date === TODAY ? ' today' : '') + '" data-act="day" data-d="' + d.date + '"' + (can ? '' : ' disabled') + '><span class="n">' + dayNum(d.date) + '</span>' + (d.hol ? '<small class="muted">' + esc(d.hol.name) + '</small>' : '') + (t ? '<span class="chip ' + t.chip + '">' + t.short + '</span>' : '') + '</button>';
     });
-    html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<span class="offmeter">OFF days: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested</span></div></div>';
-    var hint = S.rangeMode ? (S.anchor ? 'Now tap the last day of the range.' : 'Tap the first day of the range.') : 'Choose a type, then tap the days. Tap a marked day again to remove it.';
-    html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + ' PTO is always kept; OFF is granted when coverage allows; Morning and Evening are wishes.</p><div class="stack"><div class="tools">' + tools + '</div><div class="cal">' + cal + '</div></div></div>';
+    html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<span class="offmeter">' + (civil ? 'Days you work: <b>' + (counts.CAM + counts.CPM + counts.CANY) + '</b>' : 'OFF days: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested') + '</span></div></div>';
+    var hint = civil ? 'Tap the days you will work and pick the shift. Everything you mark is planned exactly as you ask; days you leave empty are days off.' : S.rangeMode ? (S.anchor ? 'Now tap the last day of the range.' : 'Tap the first day of the range.') : 'Choose a type, then tap the days. Tap a marked day again to remove it.';
+    html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + (civil ? '' : ' PTO is always kept; OFF is granted when coverage allows; Morning and Evening are wishes.') + '</p><div class="stack"><div class="tools">' + tools + '</div><div class="cal">' + cal + '</div></div></div>';
     var dis = can ? '' : ' disabled';
     if (Data.mode === 'local' && !Data.isAdmin) html += '<div class="card"><h2>Send your requests</h2><p class="hint">When you are done, copy your requests and paste them in the team WhatsApp chat (or send them privately to the organizer). The organizer imports them in one click.</p><div class="row"><button class="btn primary" data-act="reqcode">Copy my requests for WhatsApp</button><button class="btn" data-act="role" data-r="organizer">I am the organizer</button></div></div>';
+    if (civil) return html;
     var sp = SHIFT_PREF.filter(function (x) { return x[0] === rq.shiftPref; })[0], sat = SAT_PREF.filter(function (x) { return x[0] === rq.satPref; })[0];
     var prefSum = sp[1] + ' · Saturdays: ' + sat[1].toLowerCase() + (rq.wkOff.length ? ' · rather off: ' + rq.wkOff.map(function (i) { return DOW[i]; }).join(', ') : '');
     var prefOpen = S.prefOpen === undefined ? window.innerWidth >= 720 : S.prefOpen;
@@ -1581,16 +1623,17 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var head = '<div class="ovhead"><div class="fact ' + (waiting.length ? 'warn' : 'ok') + '"><b>' + sent + ' / ' + cfg.members.length + '</b><span>' + (waiting.length ? 'Still waiting for ' + waiting.join(', ') : 'Everyone has sent their requests') + '</span></div></div>';
     var rows = '', shown = 0;
     days.forEach(function (d) {
-      var chips = '', un = 0;
+      var chips = '', av = 0;
       cfg.members.forEach(function (m, i) {
-        var v = rqs[i].days[d.date]; if (!v) return;
-        if (v === 'OFF' || v === 'PTO') un++;
-        var lab = v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : 'PM';
+        var v = rqs[i].days[d.date];
+        if (m.civil) { if (v === 'CAM' || v === 'CPM' || v === 'CANY') av++; } else if (v !== 'OFF' && v !== 'PTO') av++;
+        if (!v) return;
+        var lab = v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : v === 'PPM' ? 'PM' : v === 'CAM' ? 'AM' : v === 'CPM' ? 'PM' : 'AM/PM';
         chips += '<span class="who w-' + v + '"><b>' + esc(m.name) + '</b>' + lab + '</span>';
       });
       if (!chips && !S.ovAll) return;
       shown++;
-      var av = cfg.members.length - un, c = d.cov, tgt = c.iAM + c.iPM, mn = c.mAM + c.mPM;
+      var c = d.cov, tgt = c.iAM + c.iPM, mn = c.mAM + c.mPM;
       var cls = av < mn ? 'f-low' : av < tgt ? 'f-under' : 'f-ok';
       rows += '<div class="dayrow' + (d.dow === 0 ? ' newweek' : '') + (d.date === TODAY ? ' today' : '') + '"><div class="dd"><small>' + DOW[d.dow].slice(0, 3) + '</small><b>' + dayNum(d.date) + '</b></div>' +
         '<div class="wh">' + (d.hol ? '<span class="hn">' + esc(d.hol.name) + '</span>' : '') + (chips || '<span class="muted small">No requests</span>') + '</div>' +
@@ -1607,16 +1650,16 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var h = '<div class="gridwrap"><table class="grid"><thead><tr><th class="name">Team</th>';
     cols.forEach(function (d) { h += '<th class="' + (d.open ? '' : 'closed ') + (d.hol ? 'hol ' : '') + (d.sat ? 'sat ' : '') + (d.dow === 0 ? 'mon ' : '') + (d.date === TODAY ? 'today' : '') + '">' + dayNum(d.date) + '<small>' + DOW[d.dow].slice(0, d.open ? 3 : 1) + '</small></th>'; });
     h += '<th class="stat">Updated</th></tr></thead><tbody>';
-    var unavailable = {};
+    var avail = {};
     cfg.members.forEach(function (m) {
       var rq = E.normReq(S.reqs[m.id]);
-      h += '<tr><td class="name">' + esc(m.name) + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
+      h += '<tr><td class="name">' + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
         var v = rq.days[d.date];
-        if (v === 'OFF' || v === 'PTO') unavailable[d.date] = (unavailable[d.date] || 0) + 1;
+        if (m.civil) { if (v === 'CAM' || v === 'CPM' || v === 'CANY') avail[d.date] = (avail[d.date] || 0) + 1; } else if (v !== 'OFF' && v !== 'PTO') avail[d.date] = (avail[d.date] || 0) + 1;
         var t = TOOLS.filter(function (x) { return x.k === v; })[0];
-        h += '<td class="c' + (d.dow === 0 ? ' mon' : '') + ' ' + (v === 'PTO' ? 's-PTO' : v ? 'r-' + v : 's-OFF') + '">' + (t ? (v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : 'PM') : '') + '</td>';
+        h += '<td class="c' + (d.dow === 0 ? ' mon' : '') + ' ' + (v === 'PTO' ? 's-PTO' : v ? 'r-' + v : 's-OFF') + '">' + (t ? (v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' || v === 'CAM' ? 'AM' : v === 'CANY' ? 'Any' : 'PM') : '') + '</td>';
       });
       var u = S.reqs[m.id] && S.reqs[m.id].updatedAt;
       h += '<td class="stat small">' + (u ? new Date(u).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '–') + '</td></tr>';
@@ -1624,7 +1667,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     h += '</tbody><tfoot><tr><td class="name">Available</td>';
     cols.forEach(function (d) {
       if (!d.open) { h += '<td class="closed"></td>'; return; }
-      var av = cfg.members.length - (unavailable[d.date] || 0), c = d.cov;
+      var av = avail[d.date] || 0, c = d.cov;
       var cls = av < c.mAM + c.mPM ? 'cov-low' : av < c.iAM + c.iPM ? 'cov-under' : 'cov-ok';
       h += '<td class="' + cls + '" title="Target ' + (c.iAM + c.iPM) + ' people, minimum ' + (c.mAM + c.mPM) + '">' + av + '</td>';
     });
@@ -1664,8 +1707,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         '<p class="hint">This device is in team member mode: you fill in your requests and see the schedule the organizer sends. Only the organizer changes settings.</p><div class="row"><button class="btn small" data-act="role" data-r="organizer">Switch to organizer</button></div>') + '</div>';
     }
     if (!Data.isAdmin) h += '<div class="notice info">Only the organizer can change settings. You can read them here.</div>';
-    h += '<div class="card"><h2>Team</h2><p class="hint">Seven people expected. Names appear in the grid and in exports.</p><div class="members">' +
-      c.members.map(function (m, i) { return '<div class="row"><input type="text" data-member="' + i + '" value="' + esc(m.name) + '" aria-label="Name ' + (i + 1) + '"' + dis + '><button class="btn small ghost danger" data-act="delmember" data-i="' + i + '"' + dis + (c.members.length <= 2 ? ' disabled' : '') + '>Remove</button></div>'; }).join('') +
+    h += '<div class="card"><h2>Team</h2><p class="hint">Names appear in the grid and in exports. Tick Civil for people on a civil contract (umowa zlecenie): they choose their own days and shifts, and everyone else is planned around them.</p><div class="members">' +
+      c.members.map(function (m, i) { return '<div class="row"><input type="text" data-member="' + i + '" value="' + esc(m.name) + '" aria-label="Name ' + (i + 1) + '"' + dis + '><label class="switch"><input type="checkbox" data-act="civil" data-i="' + i + '"' + (m.civil ? ' checked' : '') + dis + '> Civil</label><button class="btn small ghost danger" data-act="delmember" data-i="' + i + '"' + dis + (c.members.length <= 2 ? ' disabled' : '') + '>Remove</button></div>'; }).join('') +
       '<div><button class="btn small" data-act="addmember"' + dis + (c.members.length >= 12 ? ' disabled' : '') + '>Add person</button></div></div></div>';
     h += '<div class="card"><h2>Shifts</h2><p class="hint">Paid time is start to end minus the unpaid break. With 30 minutes break both shifts count as 8 h.</p><table class="plain"><thead><tr><th>Shift</th><th>Start</th><th>End</th><th>Break (min)</th><th>Paid hours</th></tr></thead><tbody>' +
       ['AM', 'PM'].map(function (k) { return '<tr><td><span class="chip ' + k + '">' + k + '</span> ' + (k === 'AM' ? 'Morning' : 'Evening') + '</td><td><input type="text" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" size="6" data-cfg="shifts.' + k + '.start" value="' + c.shifts[k].start + '"' + dis + '></td><td><input type="text" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" size="6" data-cfg="shifts.' + k + '.end" value="' + c.shifts[k].end + '"' + dis + '></td><td><input type="number" min="0" max="120" data-cfg="shifts.' + k + '.brk" data-num="1" value="' + c.shifts[k].brk + '"' + dis + '></td><td class="mono">' + E.shiftHours(c.shifts[k]).toFixed(2) + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -1785,7 +1828,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     tool: function (t) { S.tool = t.dataset.k; render(); },
     range: function () { S.rangeMode = !S.rangeMode; S.anchor = null; render(); },
     day: function (t, e) {
-      var date = t.dataset.d, tool = S.tool, useRange = S.rangeMode || (e && e.shiftKey);
+      var date = t.dataset.d, tool = curTool(isCivilId(S.me)), useRange = S.rangeMode || (e && e.shiftKey);
       if (useRange && S.anchor && S.anchor !== date) {
         var a = S.anchor < date ? S.anchor : date, b = S.anchor < date ? date : S.anchor;
         var dates = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.open && d.date >= a && d.date <= b; }).map(function (d) { return d.date; });
@@ -1809,6 +1852,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       c.members.push({ id: id, name: 'Teammate ' + (c.members.length + 1) }); markDirty(); render();
     },
     delmember: function (t) { S.cfgEdit.members.splice(+t.dataset.i, 1); markDirty(); render(); },
+    civil: function (t) { var m = S.cfgEdit.members[+t.dataset.i]; if (t.checked) m.civil = true; else delete m.civil; markDirty(); },
     holtoggle: function (t) { S.cfgEdit.openHol[t.dataset.id] = t.checked; markDirty(); var s = t.parentNode.querySelector('span'); if (s) s.textContent = t.checked ? 'Open' : 'Closed'; },
     savecfg: function () {
       var c = clone(S.cfgEdit); c.v = 1;
@@ -1881,6 +1925,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (t.dataset && t.dataset.act === 'sp') return actions.sp(t);
     if (t.dataset && t.dataset.act === 'deadline') return actions.deadline(t);
     if (t.dataset && t.dataset.act === 'holtoggle') return actions.holtoggle(t);
+    if (t.dataset && t.dataset.act === 'civil') return actions.civil(t);
     if (t.dataset && t.dataset.cfg && S.cfgEdit) {
       if (t.dataset.time) {
         var mm = /^(\d{1,2}):(\d{2})$/.exec(t.value.trim());
