@@ -153,6 +153,32 @@ table.grid { border-collapse: separate; border-spacing: 0; width: max-content; m
 .c.r-PAM { background: var(--am-bg); color: var(--am); font-size: 11px; }
 .c.r-PPM { background: var(--pm-bg); color: var(--pm); font-size: 11px; }
 
+/* team overview by day */
+.ovhead .fact { max-width: none; }
+.daylist { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.dayrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); }
+.dayrow:first-child { border-top: 0; }
+.dayrow.newweek:not(:first-child) { border-top: 3px solid var(--line); }
+.dayrow.today { background: var(--accent-soft); }
+.dd { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.dd small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.dd b { font-family: var(--display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wh { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; align-items: center; }
+.hn { flex: 1 1 100%; font-size: 11.5px; color: var(--bad); font-weight: 600; }
+.who { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 600; }
+.who b { font-weight: 600; color: var(--ink); }
+.who.w-OFF { background: var(--off-bg); color: var(--off); }
+.who.w-PTO { background: var(--pto-bg); color: var(--pto); }
+.who.w-PAM { background: var(--am-bg); color: var(--am); }
+.who.w-PPM { background: var(--pm-bg); color: var(--pm); }
+.who.w-POFF { background: var(--warn-bg); color: var(--warn); }
+.free { min-width: 46px; text-align: center; border-radius: 12px; padding: 4px 8px; line-height: 1.05; }
+.free b { display: block; font-family: var(--display); font-size: 19px; font-variant-numeric: tabular-nums; }
+.free small { font-size: 10.5px; font-weight: 600; }
+.free.f-ok { background: var(--good-bg); color: var(--good); }
+.free.f-under { background: var(--warn-bg); color: var(--warn); }
+.free.f-low { background: var(--bad-bg); color: var(--bad); }
+
 /* collapsible cards */
 details.card > summary { list-style: none; display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; cursor: pointer; min-height: 32px; }
 details.card > summary::-webkit-details-marker { display: none; }
@@ -1030,7 +1056,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     tab: 'requests', sub: 'mine', setSub: 'setup', ym: E.addMonths(ymNow(), 1), cfg: E.defaultConfig(), cfgSaved: false, cfgEdit: null, dirty: false,
     reqs: {}, meta: null, draft: null, pub: null, ctx: null, me: null, tool: 'OFF', gen: null, menu: null,
     prBase: null, pr: null, st: null, an: null, shown: null, unsubs: [], loaded: false, slow: false,
-    confirmPublish: false, saveState: '', toast: '', pending: false, rangeMode: false, anchor: null, shareBox: null, impText: '', meChosen: false, schedView: (window.innerWidth < 720 ? 'mine' : 'team'), sp: null, prefOpen: undefined, checksOpen: undefined
+    confirmPublish: false, saveState: '', toast: '', pending: false, rangeMode: false, anchor: null, shareBox: null, impText: '', meChosen: false, schedView: (window.innerWidth < 720 ? 'mine' : 'team'), ovView: (window.innerWidth < 720 ? 'day' : 'person'), ovAll: false, sp: null, prefOpen: undefined, checksOpen: undefined
   };
   try { S.me = localStorage.getItem('shiftplan:me'); S.meChosen = !!S.me; } catch (e) { }
 
@@ -1546,6 +1572,34 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       '<div class="field" style="grid-column: 1 / -1"><label for="note">Note for the team</label><textarea id="note" data-act="note"' + dis + '>' + esc(rq.note) + '</textarea></div></div></details>';
     return html;
   }
+  function overviewByDay() {
+    var pr = S.prBase, cfg = S.cfg;
+    var days = pr.days.filter(function (d) { return d.inMonth && d.open; });
+    var rqs = cfg.members.map(function (m) { return E.normReq(S.reqs[m.id]); });
+    var waiting = cfg.members.filter(function (m) { return !S.reqs[m.id]; }).map(function (m) { return esc(m.name); });
+    var sent = cfg.members.length - waiting.length;
+    var head = '<div class="ovhead"><div class="fact ' + (waiting.length ? 'warn' : 'ok') + '"><b>' + sent + ' / ' + cfg.members.length + '</b><span>' + (waiting.length ? 'Still waiting for ' + waiting.join(', ') : 'Everyone has sent their requests') + '</span></div></div>';
+    var rows = '', shown = 0;
+    days.forEach(function (d) {
+      var chips = '', un = 0;
+      cfg.members.forEach(function (m, i) {
+        var v = rqs[i].days[d.date]; if (!v) return;
+        if (v === 'OFF' || v === 'PTO') un++;
+        var lab = v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : 'PM';
+        chips += '<span class="who w-' + v + '"><b>' + esc(m.name) + '</b>' + lab + '</span>';
+      });
+      if (!chips && !S.ovAll) return;
+      shown++;
+      var av = cfg.members.length - un, c = d.cov, tgt = c.iAM + c.iPM, mn = c.mAM + c.mPM;
+      var cls = av < mn ? 'f-low' : av < tgt ? 'f-under' : 'f-ok';
+      rows += '<div class="dayrow' + (d.dow === 0 ? ' newweek' : '') + (d.date === TODAY ? ' today' : '') + '"><div class="dd"><small>' + DOW[d.dow].slice(0, 3) + '</small><b>' + dayNum(d.date) + '</b></div>' +
+        '<div class="wh">' + (d.hol ? '<span class="hn">' + esc(d.hol.name) + '</span>' : '') + (chips || '<span class="muted small">No requests</span>') + '</div>' +
+        '<div class="free ' + cls + '" title="Target ' + tgt + ' people, minimum ' + mn + '"><b>' + av + '</b><small>free</small></div></div>';
+    });
+    if (!shown) rows = '<p class="muted" style="margin:6px 0">Nobody has asked for a day off or a shift this month yet.</p>';
+    var tog = '<div class="row"><div class="sub full"><button data-act="ovall" data-v="0" aria-pressed="' + !S.ovAll + '">Days with requests</button><button data-act="ovall" data-v="1" aria-pressed="' + S.ovAll + '">All days</button></div></div>';
+    return head + tog + '<div class="daylist">' + rows + '</div>';
+  }
   function requestOverview() {
     var pr = S.prBase, cfg = S.cfg, cols = pr.days.filter(function (d) { return d.inMonth; });
     var html = '';
@@ -1575,8 +1629,10 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       h += '<td class="' + cls + '" title="Target ' + (c.iAM + c.iPM) + ' people, minimum ' + (c.mAM + c.mPM) + '">' + av + '</td>';
     });
     h += '<td></td></tr></tfoot></table></div>';
-    html += '<div class="card"><h2>Team overview, ' + monthLabel(S.ym) + '</h2><p class="hint">OFF and PTO reduce who is available. The bottom row turns amber when fewer people are free than the coverage target, red when below the minimum.</p><div class="stack">' + h +
-      '<div class="legend"><span><span class="chip OFF" style="background:var(--bad-bg);color:var(--bad)">OFF</span> day off requested</span><span><span class="chip PTO">PTO</span> leave</span><span><span class="chip AM">AM</span> <span class="chip PM">PM</span> shift wishes</span></div></div></div>';
+    var vt = '<div class="row"><div class="sub full"><button data-act="ovview" data-v="day" aria-pressed="' + (S.ovView === 'day') + '">By day</button><button data-act="ovview" data-v="person" aria-pressed="' + (S.ovView === 'person') + '">By person</button></div></div>';
+    var leg = '<div class="legend"><span><span class="chip OFF">OFF</span> day off requested</span><span><span class="chip PTO">PTO</span> leave</span><span><span class="chip AM">AM</span> <span class="chip PM">PM</span> shift wishes</span></div>';
+    var hint = S.ovView === 'day' ? 'Each day shows who asked for what. The number on the right is how many people are free; it turns amber below the coverage target and red below the minimum.' : 'OFF and PTO reduce who is available. The bottom row turns amber when fewer people are free than the coverage target, red when below the minimum.';
+    html += '<div class="card"><h2>Team overview, ' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + '</p><div class="stack">' + vt + (S.ovView === 'day' ? overviewByDay() : h) + leg + '</div></div>';
     return html;
   }
 
@@ -1721,6 +1777,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     discard: function () { Data.delDoc('drafts/' + S.ym).catch(function () { }); S.draft = null; recompute(); render(); },
     cell: function (t, e) { e.stopPropagation(); openMenu(t); },
     cellset: function (t) { closeMenu(); setCell(t.dataset.m, t.dataset.d, t.dataset.v); },
+    ovview: function (t) { S.ovView = t.dataset.v; render(); },
+    ovall: function (t) { S.ovAll = t.dataset.v === '1'; render(); },
     sview: function (t) { S.schedView = t.dataset.v; render(); },
     sp: function (t) { S.sp = t.value; render(); },
     me: function (t) { S.me = t.value; S.sp = null; S.meChosen = true; S.importMsg = ''; try { localStorage.setItem('shiftplan:me', S.me); } catch (e) { } render(); },
