@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Shift Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout idea: a calm planning desk. Header + month switcher, tab strip, wide scrollable roster grid; amber = morning, indigo = evening, teal = leave. */
+:root {
+  --bg: #f2f4f7; --surface: #ffffff; --surface-2: #f7f9fb; --ink: #122033; --muted: #5b697c; --line: #dce2ea;
+  --accent: #2750d8; --accent-ink: #ffffff; --accent-soft: #e6ecfc;
+  --am: #b97a00; --am-bg: #fdf0d2; --pm: #3c47b8; --pm-bg: #e3e6fa; --pto: #13806f; --pto-bg: #d6f0ea;
+  --good: #1c8048; --good-bg: #dff3e7; --warn: #a65f00; --warn-bg: #fdecc8; --bad: #b72f26; --bad-bg: #fbe0dd;
+  --shadow: 0 1px 2px rgba(18,32,51,.06), 0 4px 14px rgba(18,32,51,.05);
+  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1722; --surface: #17212e; --surface-2: #1c2837; --ink: #e8eef6; --muted: #98a6b9; --line: #2a384a;
+    --accent: #7c9bff; --accent-ink: #0d1626; --accent-soft: #233253;
+    --am: #f1b64b; --am-bg: #3a2c10; --pm: #a3adff; --pm-bg: #26305a; --pto: #4fd1b8; --pto-bg: #12382f;
+    --good: #55d08a; --good-bg: #153a27; --warn: #f0b04a; --warn-bg: #3d2d0c; --bad: #ff8f85; --bad-bg: #44201d;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1722; --surface: #17212e; --surface-2: #1c2837; --ink: #e8eef6; --muted: #98a6b9; --line: #2a384a;
+  --accent: #7c9bff; --accent-ink: #0d1626; --accent-soft: #233253;
+  --am: #f1b64b; --am-bg: #3a2c10; --pm: #a3adff; --pm-bg: #26305a; --pto: #4fd1b8; --pto-bg: #12382f;
+  --good: #55d08a; --good-bg: #153a27; --warn: #f0b04a; --warn-bg: #3d2d0c; --bad: #ff8f85; --bad-bg: #44201d;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+body { padding: 0 0 48px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+
+/* header */
+.top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-top: 14px; padding-bottom: 12px; }
+.brand { display: flex; flex-direction: column; }
+.brand h1 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.brand span { color: var(--muted); font-size: 12.5px; }
+.monthnav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.monthnav .label { min-width: 150px; text-align: center; font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+.iconbtn { width: 34px; height: 34px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; font-size: 16px; line-height: 1; }
+.iconbtn:hover { background: var(--surface-2); }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.badge.ok { background: var(--good-bg); color: var(--good); border-color: transparent; }
+.badge.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.badge.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.tabs { display: flex; gap: 2px; margin-top: 2px; border-top: 1px solid var(--line); background: var(--surface); }
+.tabs .wrap { display: flex; gap: 4px; padding-top: 0; padding-bottom: 0; }
+.tab { border: 0; background: transparent; padding: 11px 14px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tab:hover { color: var(--ink); }
+
+main { padding-top: 18px; display: flex; flex-direction: column; gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+.card > h2 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.card > .hint { color: var(--muted); margin: 0 0 12px; max-width: 70ch; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.grow { flex: 1 1 auto; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* buttons */
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 8px; font-weight: 500; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn.small { padding: 5px 10px; font-size: 12.5px; }
+.btn.danger { color: var(--bad); }
+
+/* status strip */
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.fact { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.fact b { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.fact span { color: var(--muted); font-size: 12.5px; }
+.fact.ok b { color: var(--good); } .fact.warn b { color: var(--warn); } .fact.bad b { color: var(--bad); }
+
+/* roster grid */
+.gridwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table.grid { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 12.5px; }
+.grid th, .grid td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0; text-align: center; }
+.grid thead th { background: var(--surface-2); font-weight: 600; height: 46px; min-width: 38px; position: sticky; top: 0; }
+.grid thead th small { display: block; font-weight: 500; color: var(--muted); font-size: 10.5px; }
+.grid th.name, .grid td.name { position: sticky; left: 0; z-index: 2; background: var(--surface); text-align: left; padding: 0 12px; min-width: 128px; font-weight: 500; white-space: nowrap; border-right: 2px solid var(--line); }
+.grid thead th.name { background: var(--surface-2); z-index: 3; }
+.grid th.closed, .grid td.closed { background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 4px, var(--surface) 4px, var(--surface) 8px); min-width: 22px; width: 22px; color: var(--muted); }
+.grid th.hol { color: var(--bad); }
+.grid th.sat { color: var(--accent); }
+.grid td.c { height: 40px; min-width: 38px; position: relative; font-weight: 600; letter-spacing: .02em; }
+.grid td.c.edit { cursor: pointer; }
+.grid td.c.edit:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.c.s-AM { background: var(--am-bg); color: var(--am); }
+.c.s-PM { background: var(--pm-bg); color: var(--pm); }
+.c.s-PTO { background: var(--pto-bg); color: var(--pto); font-size: 11px; }
+.c.s-OFF { color: var(--muted); font-weight: 400; opacity: .55; }
+.c.denied { box-shadow: inset 0 0 0 2px var(--bad); }
+.c.wantoff::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--pto); }
+.c.pinned::before { content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; border-radius: 2px; background: var(--ink); opacity: .6; }
+.grid td.stat, .grid th.stat { min-width: 62px; padding: 0 8px; font-variant-numeric: tabular-nums; background: var(--surface-2); font-weight: 500; }
+.grid td.stat.bad { color: var(--bad); font-weight: 700; }
+.grid tfoot td { height: 32px; font-variant-numeric: tabular-nums; font-weight: 600; background: var(--surface-2); }
+.grid tfoot td.name { background: var(--surface-2); }
+.cov-ok { color: var(--good); } .cov-under { color: var(--warn); background: var(--warn-bg) !important; } .cov-low { color: var(--bad); background: var(--bad-bg) !important; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 12.5px; align-items: center; }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+.chip.AM { background: var(--am-bg); color: var(--am); } .chip.PM { background: var(--pm-bg); color: var(--pm); } .chip.PTO { background: var(--pto-bg); color: var(--pto); }
+.chip.OFF { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+
+/* issues */
+.issues { display: flex; flex-direction: column; gap: 14px; }
+.issues h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+.issues ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.issues li { padding: 7px 10px; border-radius: 8px; background: var(--surface-2); border-left: 3px solid var(--line); max-width: 110ch; }
+.issues li.legal, .issues li.error { border-left-color: var(--bad); }
+.issues li.warn { border-left-color: var(--warn); }
+.issues li.info { border-left-color: var(--accent); }
+.pass { color: var(--good); font-weight: 500; }
+
+/* progress */
+.progress { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; width: 220px; }
+.progress i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .15s linear; }
+
+/* requests */
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tool { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 11px; display: inline-flex; gap: 8px; align-items: center; }
+.tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal .h { font-size: 11.5px; color: var(--muted); text-align: center; padding-bottom: 2px; font-weight: 500; }
+.cal .day { min-height: 62px; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--surface); text-align: left; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.cal button.day:hover:not([disabled]) { border-color: var(--accent); }
+.cal .day .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cal .day.closed { background: var(--surface-2); color: var(--muted); }
+.cal .day.closed small { font-size: 10.5px; line-height: 1.2; }
+.cal .day.blank { visibility: hidden; }
+.cal .day.hol .n { color: var(--bad); }
+.cal .day.on-OFF { border-color: var(--muted); background: var(--surface-2); }
+.cal .day.on-PTO { border-color: var(--pto); background: var(--pto-bg); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 7px 12px; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > label, .field > .lab { font-weight: 600; font-size: 12.5px; }
+input[type=text], input[type=number], input[type=time], input[type=date], select, textarea { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+input[type=number] { width: 72px; } input[type=time] { width: 112px; }
+textarea { width: 100%; min-height: 70px; resize: vertical; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.members { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
+.members .row input { flex: 1; }
+table.plain { border-collapse: collapse; width: 100%; max-width: 780px; }
+table.plain th, table.plain td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.switch { display: inline-flex; align-items: center; gap: 8px; }
+.notice { padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); }
+.notice.info { background: var(--accent-soft); color: var(--ink); }
+.notice.bad { background: var(--bad-bg); color: var(--bad); }
+
+/* popover menu */
+.menu { position: fixed; z-index: 50; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; min-width: 190px; }
+.menu .t { padding: 4px 8px 6px; color: var(--muted); font-size: 12px; }
+.menu button { border: 0; background: transparent; text-align: left; padding: 7px 8px; border-radius: 6px; display: flex; gap: 8px; align-items: center; }
+.menu button:hover { background: var(--surface-2); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 8px; z-index: 60; max-width: 90vw; }
+
+.rules h3 { font-size: 14px; margin: 14px 0 4px; }
+.rules ul { margin: 4px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; max-width: 90ch; }
+@media (max-width: 640px) {
+  .monthnav { margin-left: 0; width: 100%; justify-content: space-between; }
+  .cal .day { min-height: 54px; padding: 4px; }
+  .tab { padding: 10px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.c.r-OFF { background: var(--bad-bg); color: var(--bad); font-size: 11px; }
+.c.r-POFF { background: var(--warn-bg); color: var(--warn); font-size: 11px; }
+.c.r-PAM { background: var(--am-bg); color: var(--am); font-size: 11px; }
+.c.r-PPM { background: var(--pm-bg); color: var(--pm); font-size: 11px; }
+.seg.wrap { flex-wrap: wrap; }
+.nowrap { white-space: nowrap; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.sub { display: inline-flex; gap: 4px; }
+.sub button { border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; border-radius: 8px; }
+.sub button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: transparent; }
+
+[hidden] { display: none !important; }
+.seg.wrap { border: 0; gap: 6px; overflow: visible; }
+.seg.wrap button { border: 1px solid var(--line); border-radius: 8px; }
+input[data-time] { width: 84px; text-align: center; font-family: var(--mono); }
+
+/* v2 polish */
+.tools { gap: 10px; }
+.tool { flex-direction: column; align-items: flex-start; gap: 1px; min-width: 118px; padding: 9px 14px; border: 2px solid var(--line); border-radius: 12px; text-align: left; transition: border-color .12s, background .12s; }
+.tool b { font-weight: 600; font-size: 14px; color: var(--c, var(--ink)); }
+.tool small { color: var(--muted); font-size: 11.5px; }
+.tool:hover { border-color: var(--c, var(--accent)); }
+.tool.t-PTO { --c: var(--pto); --cb: var(--pto-bg); } .tool.t-OFF { --c: var(--bad); --cb: var(--bad-bg); }
+.tool.t-PAM { --c: var(--am); --cb: var(--am-bg); } .tool.t-PPM { --c: var(--pm); --cb: var(--pm-bg); }
+.tool.t-CLR, .tool.t-RANGE { --c: var(--accent); --cb: var(--accent-soft); }
+.tool[aria-pressed="true"] { border-color: var(--c); background: var(--cb); box-shadow: none; }
+.cal { gap: 8px; }
+.cal .day { min-height: 74px; border-radius: 10px; transition: transform .08s, border-color .12s; }
+.cal button.day:hover:not([disabled]) { transform: translateY(-1px); }
+.cal .day .n { font-size: 15px; }
+.cal .chip { height: 26px; min-width: 40px; font-size: 12.5px; border-radius: 7px; }
+.cal .day.on-OFF { background: var(--bad-bg); border-color: var(--bad); }
+.cal .day.on-OFF .chip { background: var(--bad); color: #fff; }
+.cal .day.on-PTO { border-color: var(--pto); background: var(--pto-bg); }
+.cal .day.on-PAM { background: var(--am-bg); border-color: var(--am); }
+.cal .day.on-PPM { background: var(--pm-bg); border-color: var(--pm); }
+.cal .day.anchor { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.cal .day.today .n::after { content: ' · today'; font-weight: 400; font-size: 10.5px; color: var(--accent); }
+.grid th.mon, .grid td.mon { border-left: 2px solid var(--line); }
+.grid th.today { background: var(--accent-soft); color: var(--accent); }
+.grid tbody tr:hover td.name { background: var(--accent-soft); }
+.grid td.c.edit:hover { filter: brightness(.96); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.steps li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.steps li span { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+.steps li.done { background: var(--good-bg); border-color: transparent; }
+.steps li.done span { background: var(--good); border-color: var(--good); color: var(--bg); }
+.steps li b { display: block; font-size: 13px; } .steps li small { color: var(--muted); font-size: 12px; }
+.facts { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.fact { border-left-width: 4px; } .fact.ok { border-left-color: var(--good); } .fact.warn { border-left-color: var(--warn); } .fact.bad { border-left-color: var(--bad); }
+.card > h2 { font-size: 16px; }
+@media (max-width: 640px) { .tool { min-width: calc(50% - 5px); } .cal { gap: 4px; } .cal .day { min-height: 60px; } .cal .chip { min-width: 0; width: 100%; } .cal .day.today .n::after { content: ''; } }
+
+.tab.push { margin-left: auto; }
+.tabs .wrap { overflow-x: auto; }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="menu" class="menu" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+/* Shift scheduling engine: Polish Labour Code aware, balanced, deterministic per seed.
+   Works in the browser (window.Engine) and in Node (module.exports). */
+(function (root) {
+  'use strict';
+  var MS = 86400000;
+
+  /* ---------- date helpers (all dates are 'YYYY-MM-DD', pure UTC arithmetic) ---------- */
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function ymd(y, m, d) { return y + '-' + pad(m) + '-' + pad(d); }
+  function parseYmd(s) { var a = s.split('-'); return { y: +a[0], m: +a[1], d: +a[2] }; }
+  function toUTC(s) { var p = parseYmd(s); return Date.UTC(p.y, p.m - 1, p.d); }
+  function fromUTC(t) { var d = new Date(t); return ymd(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+  function addDays(s, n) { return fromUTC(toUTC(s) + n * MS); }
+  function dowMon0(s) { return (new Date(toUTC(s)).getUTCDay() + 6) % 7; }
+  function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+  function addMonths(ym, n) {
+    var a = ym.split('-'); var t = (+a[0]) * 12 + (+a[1] - 1) + n;
+    return Math.floor(t / 12) + '-' + pad((t % 12) + 1);
+  }
+  function easter(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4,
+      f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+      i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7,
+      m = Math.floor((a + 11 * h + 22 * l) / 451), month = Math.floor((h + l - 7 * m + 114) / 31),
+      day = ((h + l - 7 * m + 114) % 31) + 1;
+    return ymd(y, month, day);
+  }
+  function holidays(y) {
+    var E = easter(y);
+    var list = [
+      { id: 'newyear', name: "New Year's Day", date: ymd(y, 1, 1) },
+      { id: 'epiphany', name: 'Epiphany', date: ymd(y, 1, 6) },
+      { id: 'easterSun', name: 'Easter Sunday', date: E },
+      { id: 'easterMon', name: 'Easter Monday', date: addDays(E, 1) },
+      { id: 'may1', name: 'Labour Day', date: ymd(y, 5, 1) },
+      { id: 'may3', name: 'Constitution Day', date: ymd(y, 5, 3) },
+      { id: 'pentecost', name: 'Pentecost Sunday', date: addDays(E, 49) },
+      { id: 'corpus', name: 'Corpus Christi', date: addDays(E, 60) },
+      { id: 'aug15', name: 'Assumption of Mary', date: ymd(y, 8, 15) },
+      { id: 'nov1', name: "All Saints' Day", date: ymd(y, 11, 1) },
+      { id: 'nov11', name: 'Independence Day', date: ymd(y, 11, 11) },
+      { id: 'dec25', name: 'Christmas Day', date: ymd(y, 12, 25) },
+      { id: 'dec26', name: 'Boxing Day', date: ymd(y, 12, 26) }
+    ];
+    if (y >= 2025) list.push({ id: 'dec24', name: 'Christmas Eve', date: ymd(y, 12, 24) });
+    list.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    return list;
+  }
+
+  /* ---------- defaults ---------- */
+  function defaultConfig() {
+    var members = [{ id: 'm1', name: 'Manuel' }];
+    for (var i = 2; i <= 7; i++) members.push({ id: 'm' + i, name: 'Teammate ' + i });
+    return {
+      v: 1,
+      members: members,
+      shifts: {
+        AM: { start: '09:00', end: '17:30', brk: 30 },
+        PM: { start: '10:30', end: '19:00', brk: 30 }
+      },
+      cov: {
+        wd: { iAM: 3, mAM: 2, iPM: 3, mPM: 2 },
+        sat: { iAM: 2, mAM: 1, iPM: 2, mPM: 2 },
+        hol: { iAM: 2, mAM: 1, iPM: 2, mPM: 1 }
+      },
+      dropFirst: 'PM',
+      limits: { maxWeek: 5, maxConsec: 5, restH: 11 },
+      openHol: { newyear: true, dec24: true, dec25: true },
+      offAllowance: 4
+    };
+  }
+  function normReq(r) {
+    r = r || {};
+    return {
+      days: r.days || {},
+      shiftPref: typeof r.shiftPref === 'number' ? r.shiftPref : 0,
+      satPref: typeof r.satPref === 'number' ? r.satPref : 0,
+      wkOff: r.wkOff || [],
+      note: r.note || ''
+    };
+  }
+  function hm(s) { var a = s.split(':'); return (+a[0]) + (+a[1]) / 60; }
+  function shiftHours(sh) { return hm(sh.end) - hm(sh.start) - (sh.brk || 0) / 60; }
+
+  /* ---------- month structure ---------- */
+  function buildDays(cfg, ym) {
+    var a = ym.split('-'); var y = +a[0], m = +a[1];
+    var first = ym + '-01', last = ym + '-' + pad(daysInMonth(y, m));
+    var gridStart = addDays(first, -dowMon0(first));
+    var N = Math.round((toUTC(last) - toUTC(gridStart)) / MS) + 1;
+    var hol = {};
+    [y - 1, y, y + 1].forEach(function (yy) { holidays(yy).forEach(function (h) { hol[h.date] = h; }); });
+    var days = [];
+    for (var i = 0; i < N; i++) {
+      var date = addDays(gridStart, i), dow = i % 7;
+      var inMonth = date >= first && date <= last;
+      var h = hol[date] || null;
+      var open;
+      if (dow === 6) open = false; else if (h) open = !!cfg.openHol[h.id]; else open = true;
+      var type = !open ? 'closed' : h ? 'hol' : dow === 5 ? 'sat' : 'wd';
+      days.push({ i: i, date: date, dow: dow, wk: Math.floor(i / 7), inMonth: inMonth, hol: h,
+        open: open && inMonth, type: open && inMonth ? type : 'closed', sat: dow === 5 });
+    }
+    return days;
+  }
+
+  /* Monthly working-time norm (Labour Code art. 129-130): 8 h x weekdays Mon-Fri,
+     minus 8 h for every public holiday that is not a Sunday (Saturday holidays included). */
+  function monthNorm(cfg, ym, days) {
+    var monFri = 0, red = [];
+    days.forEach(function (d) {
+      if (!d.inMonth) return;
+      if (d.dow < 5) monFri++;
+      if (d.hol && d.dow !== 6) red.push(d.hol);
+    });
+    var normH = 8 * (monFri - red.length);
+    var avg = (shiftHours(cfg.shifts.AM) + shiftHours(cfg.shifts.PM)) / 2;
+    return { monFri: monFri, reducing: red, normH: normH, shiftH: avg, T: Math.round(normH / avg) };
+  }
+
+  /* ---------- problem ---------- */
+  var STATE = { OFF: 0, AM: 1, PM: 2, PTO: 3 };
+  var NAME = ['OFF', 'AM', 'PM', 'PTO'];
+
+  function buildProblem(cfg, ym, reqs, draft, ctxCells) {
+    reqs = reqs || {};
+    var days = buildDays(cfg, ym);
+    var nm = monthNorm(cfg, ym, days);
+    var N = days.length, P = cfg.members.length, nW = Math.ceil(N / 7);
+    var pr = {
+      cfg: cfg, ym: ym, days: days, N: N, P: P, nW: nW, T: nm.T, norm: nm,
+      limits: cfg.limits,
+      startH: [0, hm(cfg.shifts.AM.start), hm(cfg.shifts.PM.start), 0],
+      endH: [0, hm(cfg.shifts.AM.end), hm(cfg.shifts.PM.end), 0],
+      wAM: cfg.dropFirst === 'PM' ? 1.4 : 1, wPM: cfg.dropFirst === 'AM' ? 1.4 : 1,
+      fixed: [], offReq: [], wish: [], wkOff: [], satPref: [], share: [], reqs: [], ptoCount: [],
+      pinned: [], free: [], wkOpen: new Int16Array(nW), wkTarget: new Float64Array(nW),
+      bufCap: new Int16Array(nW), bufCred: new Float64Array(nW), ignoredPto: []
+    };
+    var openTotal = 0;
+    days.forEach(function (d) {
+      if (d.open) { openTotal++; pr.wkOpen[d.wk]++; }
+      var c = cfg.cov[d.type === 'hol' ? 'hol' : d.type === 'sat' ? 'sat' : 'wd'];
+      d.cov = c;
+    });
+    for (var w = 0; w < nW; w++) pr.wkTarget[w] = openTotal ? pr.T * pr.wkOpen[w] / openTotal : 0;
+    cfg.members.forEach(function (mem, p) {
+      var rq = normReq(reqs[mem.id]); pr.reqs.push(rq);
+      var fx = new Int8Array(N).fill(-1), off = new Uint8Array(N), wish = new Uint8Array(N);
+      var pto = 0, pins = 0, free = [];
+      var cells = (draft && draft.cells && draft.cells[mem.id]) || {};
+      var pin = (draft && draft.pins && draft.pins[mem.id]) || {};
+      for (var i = 0; i < N; i++) {
+        var d = days[i];
+        if (!d.inMonth) {
+          var cv = ctxCells && ctxCells[mem.id] && ctxCells[mem.id][d.date];
+          fx[i] = cv === 'AM' ? 1 : cv === 'PM' ? 2 : 0; continue;
+        }
+        if (!d.open) {
+          fx[i] = 0;
+          if (rq.days[d.date] === 'PTO') pr.ignoredPto.push({ p: p, date: d.date });
+          continue;
+        }
+        var r = rq.days[d.date];
+        if (r === 'PTO') { fx[i] = 3; pto++; continue; }
+        if (r === 'OFF') off[i] = 1;
+        else if (r === 'POFF') wish[i] = 1;
+        else if (r === 'PAM') wish[i] = 2;
+        else if (r === 'PPM') wish[i] = 3;
+        if (pin[d.date] && cells[d.date] && STATE[cells[d.date]] !== undefined && cells[d.date] !== 'PTO') {
+          fx[i] = STATE[cells[d.date]]; pins++; continue;
+        }
+        free.push(i);
+      }
+      pr.fixed.push(fx); pr.offReq.push(off); pr.wish.push(wish); pr.free.push(free);
+      var mask = 0; (rq.wkOff || []).forEach(function (x) { mask |= (1 << x); });
+      pr.wkOff.push(mask); pr.satPref.push(rq.satPref);
+      pr.share.push(Math.max(0.1, Math.min(0.9, 0.5 + 0.2 * rq.shiftPref)));
+      pr.ptoCount.push(pto); pr.pinned.push(pins);
+    });
+    return pr;
+  }
+
+  /* ---------- cost ---------- */
+  function personCost(pr, p, row) {
+    var N = pr.N, days = pr.days, nW = pr.nW, lim = pr.limits;
+    var wkCap = pr.bufCap, wkCred = pr.bufCred;
+    wkCap.fill(0); wkCred.fill(0);
+    var W = 0, PM = 0, sat = 0, pto = 0, cost = 0, run = 0, unmet = 0, offViol = 0, prevS = 0;
+    var wish = pr.wish[p], off = pr.offReq[p], wk = pr.wkOff[p], sp = pr.satPref[p];
+    for (var i = 0; i < N; i++) {
+      var s = row[i], d = days[i];
+      if (s === 1 || s === 2) {
+        run++; if (run > lim.maxConsec) cost += 400;
+        wkCap[d.wk]++;
+        if (prevS === 1 || prevS === 2) {
+          var gap = 24 - pr.endH[prevS] + pr.startH[s];
+          if (gap < lim.restH) cost += 6000;
+          if (prevS !== s) cost += prevS === 1 ? 4 : 9;
+        }
+        if (d.inMonth) {
+          W++; wkCred[d.wk]++;
+          if (s === 2) PM++;
+          var w = wish[i];
+          if (w === 1 || (w === 2 && s === 2) || (w === 3 && s === 1)) { cost += 20; unmet++; }
+          if (off[i]) offViol++;
+          if (wk & (1 << d.dow)) { cost += 8; unmet += 0.5; }
+          if (d.sat) {
+            sat++;
+            if (sp < 0) { cost += 14; unmet += 0.5; } else if (sp > 0) cost -= 6;
+            if (i >= 7) { var ps = row[i - 7]; if (ps === 1 || ps === 2) cost += 18; }
+          }
+        }
+      } else {
+        run = 0;
+        if (s === 3 && d.inMonth) { pto++; wkCred[d.wk]++; }
+      }
+      prevS = s;
+    }
+    cost += 3000 * Math.abs(W + pto - pr.T);
+    for (var k = 0; k < nW; k++) {
+      if (wkCap[k] > lim.maxWeek) cost += 700 * (wkCap[k] - lim.maxWeek);
+      if (pr.wkOpen[k] > 0) { var dv = wkCred[k] - pr.wkTarget[k]; cost += 12 * dv * dv; }
+    }
+    var sd = PM - pr.share[p] * W;
+    cost += 9 * sd * sd + 20 * sat * sat + 450 * offViol * offViol + 6 * unmet * unmet;
+    return cost;
+  }
+  function dayCost(pr, i, st) {
+    var d = pr.days[i]; if (!d.open) return 0;
+    var a = 0, b = 0;
+    for (var p = 0; p < pr.P; p++) { var s = st[p][i]; if (s === 1) a++; else if (s === 2) b++; }
+    var c = d.cov;
+    var sa = Math.max(0, c.iAM - a), sb = Math.max(0, c.iPM - b);
+    var cost = 45 * (pr.wAM * sa * sa + pr.wPM * sb * sb);
+    cost += 600 * (Math.max(0, c.mAM - a) + Math.max(0, c.mPM - b));
+    var oa = Math.max(0, a - c.iAM), ob = Math.max(0, b - c.iPM);
+    return cost + 12 * (oa * oa + ob * ob);
+  }
+  function totalCost(pr, st) {
+    var t = 0, p, i;
+    for (p = 0; p < pr.P; p++) t += personCost(pr, p, st[p]);
+    for (i = 0; i < pr.N; i++) t += dayCost(pr, i, st);
+    return t;
+  }
+
+  /* ---------- solver (simulated annealing, count-preserving moves) ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function Solver(pr, seed, totalIters) {
+    this.pr = pr; this.rng = mulberry32(seed || 1);
+    this.total = totalIters || 150000; this.it = 0;
+    this.T0 = 60; this.T1 = 0.4;
+    this.init();
+  }
+  Solver.prototype.init = function () {
+    var pr = this.pr, rng = this.rng, P = pr.P, N = pr.N, p, i;
+    var st = [];
+    for (p = 0; p < P; p++) { var r = new Int8Array(N); for (i = 0; i < N; i++) r[i] = pr.fixed[p][i] < 0 ? 0 : pr.fixed[p][i]; st.push(r); }
+    var a = new Int16Array(N), b = new Int16Array(N);
+    for (p = 0; p < P; p++) for (i = 0; i < N; i++) { if (st[p][i] === 1) a[i]++; else if (st[p][i] === 2) b[i]++; }
+    var order = []; for (p = 0; p < P; p++) order.push(p);
+    for (i = P - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
+    var lim = pr.limits;
+    order.forEach(function (p) {
+      var wkc = new Int16Array(pr.nW), worked = 0, k;
+      for (i = 0; i < N; i++) if (st[p][i] === 1 || st[p][i] === 2) { worked++; wkc[pr.days[i].wk]++; }
+      var need = Math.max(0, pr.T - pr.ptoCount[p] - worked);
+      var used = {};
+      var pref = pr.share[p] - 0.5;
+      for (k = 0; k < need; k++) {
+        var best = -1, bs = -1e9;
+        pr.free[p].forEach(function (i) {
+          if (used[i]) return;
+          var d = pr.days[i], c = d.cov;
+          var def = Math.max(0, c.iAM - a[i]) + Math.max(0, c.iPM - b[i]);
+          var sc = def * 10 + rng() * 6 - wkc[d.wk] * 4;
+          if (wkc[d.wk] >= lim.maxWeek) sc -= 1000;
+          if (pr.offReq[p][i]) sc -= 500;
+          if (sc > bs) { bs = sc; best = i; }
+        });
+        if (best < 0) break;
+        used[best] = 1;
+        var cc = pr.days[best].cov, dA = cc.iAM - a[best], dB = cc.iPM - b[best];
+        var s = dA > dB ? 1 : dB > dA ? 2 : (pref < -0.05 ? 1 : pref > 0.05 ? 2 : (rng() < 0.5 ? 1 : 2));
+        st[p][best] = s; wkc[pr.days[best].wk]++;
+        if (s === 1) a[best]++; else b[best]++;
+      }
+    });
+    this.st = st;
+    this.pc = new Float64Array(P); this.dc = new Float64Array(N);
+    for (p = 0; p < P; p++) this.pc[p] = personCost(pr, p, st[p]);
+    for (i = 0; i < N; i++) this.dc[i] = dayCost(pr, i, st);
+    this.cost = 0; for (p = 0; p < P; p++) this.cost += this.pc[p]; for (i = 0; i < N; i++) this.cost += this.dc[i];
+    this.best = st.map(function (r) { return Int8Array.from(r); });
+    this.bestCost = this.cost;
+    this.movable = []; for (p = 0; p < P; p++) if (pr.free[p].length >= 2) this.movable.push(p);
+  };
+  Solver.prototype.progress = function () { return Math.min(1, this.it / this.total); };
+  Solver.prototype.done = function () { return this.it >= this.total; };
+  Solver.prototype.step = function (n) {
+    var pr = this.pr, st = this.st, rng = this.rng, pc = this.pc, dc = this.dc;
+    var P = pr.P, mv = this.movable;
+    if (!mv.length) { this.it = this.total; return; }
+    var ratio = Math.pow(this.T1 / this.T0, 1 / this.total);
+    for (var k = 0; k < n && this.it < this.total; k++, this.it++) {
+      var T = this.T0 * Math.pow(ratio, this.it);
+      var r = rng(), p1 = mv[Math.floor(rng() * mv.length)], f1 = pr.free[p1], row1 = st[p1];
+      var a, b, delta, newP1, newP2, newDa, newDb, p2 = -1, sa, sb, f2, row2, x, y;
+      if (r < 0.45) { // M2: swap two days of one person
+        a = f1[Math.floor(rng() * f1.length)]; b = f1[Math.floor(rng() * f1.length)];
+        if (row1[a] === row1[b]) continue;
+        sa = row1[a]; sb = row1[b]; row1[a] = sb; row1[b] = sa;
+        newP1 = personCost(pr, p1, row1); newDa = dayCost(pr, a, st); newDb = dayCost(pr, b, st);
+        delta = (newP1 - pc[p1]) + (newDa - dc[a]) + (newDb - dc[b]);
+        if (delta <= 0 || rng() < Math.exp(-delta / T)) { pc[p1] = newP1; dc[a] = newDa; dc[b] = newDb; this.cost += delta; }
+        else { row1[a] = sa; row1[b] = sb; }
+      } else if (r < 0.72) { // M4: flip AM<->PM
+        a = f1[Math.floor(rng() * f1.length)]; sa = row1[a];
+        if (sa !== 1 && sa !== 2) continue;
+        row1[a] = 3 - sa;
+        newP1 = personCost(pr, p1, row1); newDa = dayCost(pr, a, st);
+        delta = (newP1 - pc[p1]) + (newDa - dc[a]);
+        if (delta <= 0 || rng() < Math.exp(-delta / T)) { pc[p1] = newP1; dc[a] = newDa; this.cost += delta; }
+        else row1[a] = sa;
+      } else if (r < 0.86) { // M3: two people swap AM<->PM on the same day
+        p2 = mv[Math.floor(rng() * mv.length)]; if (p2 === p1) continue;
+        a = f1[Math.floor(rng() * f1.length)];
+        if (pr.fixed[p2][a] >= 0) continue;
+        row2 = st[p2]; sa = row1[a]; sb = row2[a];
+        if (!((sa === 1 && sb === 2) || (sa === 2 && sb === 1))) continue;
+        row1[a] = sb; row2[a] = sa;
+        newP1 = personCost(pr, p1, row1); newP2 = personCost(pr, p2, row2);
+        delta = (newP1 - pc[p1]) + (newP2 - pc[p2]);
+        if (delta <= 0 || rng() < Math.exp(-delta / T)) { pc[p1] = newP1; pc[p2] = newP2; this.cost += delta; }
+        else { row1[a] = sa; row2[a] = sb; }
+      } else { // M6: coverage-neutral exchange of work days between two people
+        p2 = mv[Math.floor(rng() * mv.length)]; if (p2 === p1) continue;
+        row2 = st[p2]; f2 = pr.free[p2];
+        a = f1[Math.floor(rng() * f1.length)]; b = f2[Math.floor(rng() * f2.length)];
+        if (a === b) continue;
+        // p1 works a (not b), p2 works b (not a); swap.
+        if (row1[a] === 0 || row1[a] > 2 || row2[b] === 0 || row2[b] > 2) continue;
+        if (row1[b] !== 0 || row2[a] !== 0 || pr.fixed[p1][b] >= 0 || pr.fixed[p2][a] >= 0) continue;
+        x = row1[a]; y = row2[b];
+        row1[a] = 0; row1[b] = y; row2[b] = 0; row2[a] = x;
+        newP1 = personCost(pr, p1, row1); newP2 = personCost(pr, p2, row2);
+        newDa = dayCost(pr, a, st); newDb = dayCost(pr, b, st);
+        delta = (newP1 - pc[p1]) + (newP2 - pc[p2]) + (newDa - dc[a]) + (newDb - dc[b]);
+        if (delta <= 0 || rng() < Math.exp(-delta / T)) { pc[p1] = newP1; pc[p2] = newP2; dc[a] = newDa; dc[b] = newDb; this.cost += delta; }
+        else { row1[a] = x; row1[b] = 0; row2[b] = y; row2[a] = 0; }
+      }
+      if (this.cost < this.bestCost - 1e-9) {
+        this.bestCost = this.cost;
+        for (var q = 0; q < P; q++) this.best[q].set(st[q]);
+      }
+    }
+  };
+
+  /* Run several restarts synchronously (tests / fallback). */
+  function generate(pr, opts) {
+    opts = opts || {};
+    var restarts = opts.restarts || 3, iters = opts.iters || 150000, seed = opts.seed || 1, best = null;
+    for (var r = 0; r < restarts; r++) {
+      var s = new Solver(pr, seed * 1009 + r * 7919, iters);
+      s.step(iters);
+      var c = totalCost(pr, s.best);
+      if (!best || c < best.cost) best = { st: s.best.map(function (x) { return Int8Array.from(x); }), cost: c };
+    }
+    return best;
+  }
+
+  /* ---------- cells <-> state ---------- */
+  function toCells(pr, st) {
+    var out = {};
+    pr.cfg.members.forEach(function (m, p) {
+      var o = {};
+      pr.days.forEach(function (d) { if (d.open) o[d.date] = NAME[st[p][d.i]]; });
+      out[m.id] = o;
+    });
+    return out;
+  }
+  function fromCells(pr, cells) {
+    var st = [];
+    pr.cfg.members.forEach(function (m, p) {
+      var row = new Int8Array(pr.N), c = (cells && cells[m.id]) || {};
+      for (var i = 0; i < pr.N; i++) {
+        var f = pr.fixed[p][i];
+        if (!pr.days[i].inMonth) { row[i] = f < 0 ? 0 : f; continue; }
+        if (!pr.days[i].open) { row[i] = 0; continue; }
+        var v = STATE[c[pr.days[i].date]];
+        row[i] = (v === undefined) ? 0 : v;
+        if (pr.reqs[p].days[pr.days[i].date] === 'PTO') row[i] = 3;
+      }
+      st.push(row);
+    });
+    return st;
+  }
+
+  /* ---------- analysis ---------- */
+  function fmtD(date) { var p = parseYmd(date); return ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][dowMon0(date)] + ' ' + p.d + '/' + p.m; }
+
+  function analyze(pr, st) {
+    var cfg = pr.cfg, lim = pr.limits, issues = [], people = [], dayRows = [];
+    var P = pr.P, N = pr.N, i, p;
+    var satTotals = [];
+    for (p = 0; p < P; p++) {
+      var row = st[p], mem = cfg.members[p], W = 0, PM = 0, sat = 0, pto = 0, run = 0, maxRun = 0;
+      var wkCap = new Int16Array(pr.nW), offDenied = [], unmet = [], hol = [];
+      var intervals = []; // [startMin, endMin] absolute from grid start
+      for (i = 0; i < N; i++) {
+        var s = row[i], d = pr.days[i];
+        if (s === 1 || s === 2) {
+          run++; if (run > maxRun) maxRun = run; wkCap[d.wk]++;
+          intervals.push([i * 1440 + pr.startH[s] * 60, i * 1440 + pr.endH[s] * 60, i, s]);
+          if (d.inMonth) {
+            W++; if (s === 2) PM++; if (d.sat) sat++;
+            if (pr.offReq[p][i]) offDenied.push(d.date);
+            var w = pr.wish[p][i];
+            if (w === 1) unmet.push(fmtD(d.date) + ': wanted off');
+            if (w === 2 && s === 2) unmet.push(fmtD(d.date) + ': wanted morning');
+            if (w === 3 && s === 1) unmet.push(fmtD(d.date) + ': wanted evening');
+            if (d.hol) hol.push(d);
+            if (d.dow === 6) issues.push({ sev: 'legal', cat: 'legal', p: p, date: d.date, msg: mem.name + ' works on Sunday ' + fmtD(d.date) + '.' });
+          }
+        } else run = 0;
+        if (s === 3 && d.inMonth) pto++;
+      }
+      // daily rest
+      for (var k = 1; k < intervals.length; k++) {
+        var gapH = (intervals[k][0] - intervals[k - 1][1]) / 60;
+        if (gapH < lim.restH) issues.push({ sev: 'legal', cat: 'legal', p: p, date: pr.days[intervals[k][2]].date,
+          msg: mem.name + ': only ' + gapH.toFixed(1) + ' h rest before ' + fmtD(pr.days[intervals[k][2]].date) + ' (minimum ' + lim.restH + ' h).' });
+      }
+      // weekly rest 35h (longest gap overlapping each Mon-Sun week)
+      for (var wi = 0; wi < pr.nW; wi++) {
+        var ws = wi * 7 * 1440, we = ws + 7 * 1440, best = 0, prevEnd = ws - 7 * 1440;
+        // gaps between consecutive shifts (and window edges)
+        var seq = intervals.slice();
+        var last = null;
+        var cands = [];
+        var cursor = null;
+        for (k = 0; k <= seq.length; k++) {
+          var gs = k === 0 ? ws - 7 * 1440 : seq[k - 1][1];
+          var ge = k === seq.length ? we + 7 * 1440 : seq[k][0];
+          if (ge > ws && gs < we) cands.push((ge - gs) / 60);
+        }
+        cands.forEach(function (g) { if (g > best) best = g; });
+        var anyIn = false; for (var dd = wi * 7; dd < Math.min(N, wi * 7 + 7); dd++) if (pr.days[dd].inMonth) anyIn = true;
+        if (anyIn && best < 35) issues.push({ sev: 'legal', cat: 'legal', p: p, msg: mem.name + ': no 35 h uninterrupted weekly rest in the week of ' + fmtD(pr.days[wi * 7].date) + '.' });
+        if (wkCap[wi] * 8 > 48) issues.push({ sev: 'legal', cat: 'legal', p: p, msg: mem.name + ': ' + wkCap[wi] * 8 + ' h in the week of ' + fmtD(pr.days[wi * 7].date) + ' (limit 48 h).' });
+        else if (wkCap[wi] > lim.maxWeek) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + wkCap[wi] + ' shifts in the week of ' + fmtD(pr.days[wi * 7].date) + ' (your limit is ' + lim.maxWeek + ').' });
+      }
+      if (maxRun > lim.maxConsec) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + maxRun + ' working days in a row (limit ' + lim.maxConsec + ').' });
+      var credit = W + pto;
+      if (credit > pr.T) issues.push({ sev: 'legal', cat: 'legal', p: p, msg: mem.name + ': ' + credit * pr.norm.shiftH + ' h planned, ' + pr.norm.normH + ' h is the monthly norm: ' + (credit - pr.T) + ' shift(s) would be overtime.' });
+      else if (credit < pr.T) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + credit * pr.norm.shiftH + ' h planned, ' + pr.norm.normH + ' h is the monthly norm: ' + (pr.T - credit) + ' shift(s) short.' });
+      offDenied.forEach(function (dt) { issues.push({ sev: 'info', cat: 'request', p: p, date: dt, msg: mem.name + ': day-off request on ' + fmtD(dt) + ' could not be granted.' }); });
+      if (unmet.length) issues.push({ sev: 'info', cat: 'request', p: p, msg: mem.name + ': ' + unmet.length + ' wish(es) not met: ' + unmet.join('; ') + '.' });
+      satTotals.push(sat);
+      people.push({ id: mem.id, name: mem.name, worked: W, pto: pto, credit: credit, T: pr.T, hours: credit * pr.norm.shiftH,
+        pm: PM, pmShare: W ? PM / W : 0, sat: sat, maxRun: maxRun, offDenied: offDenied.length, unmet: unmet.length, holWork: hol.length });
+    }
+    // coverage
+    var cMin = 0, cIdeal = 0, openDays = 0, holDates = {};
+    for (i = 0; i < N; i++) {
+      var d2 = pr.days[i]; if (!d2.open) continue; openDays++;
+      var a = 0, b = 0, names = [];
+      for (p = 0; p < P; p++) { var s2 = st[p][i]; if (s2 === 1) a++; else if (s2 === 2) b++; if ((s2 === 1 || s2 === 2) && d2.hol) names.push(cfg.members[p].name); }
+      var c = d2.cov, status = 'ok';
+      if (a < c.mAM || b < c.mPM) status = 'low'; else if (a < c.iAM || b < c.iPM) status = 'under';
+      if (status === 'low') { cMin++; issues.push({ sev: 'error', cat: 'coverage', date: d2.date, msg: fmtD(d2.date) + ': ' + a + ' morning / ' + b + ' evening, below the minimum (' + c.mAM + '/' + c.mPM + ').' }); }
+      else if (status === 'under') { cIdeal++; issues.push({ sev: 'warn', cat: 'coverage', date: d2.date, msg: fmtD(d2.date) + ': ' + a + ' morning / ' + b + ' evening (target ' + c.iAM + '/' + c.iPM + ').' }); }
+      if (d2.hol && names.length) issues.push({ sev: 'info', cat: 'legal', date: d2.date, msg: d2.hol.name + ' ' + fmtD(d2.date) + ': ' + names.join(', ') + ' work a public holiday. They are owed another day off in the same settlement period; the monthly total already equals the norm, so check consent with HR.' });
+      dayRows.push({ i: i, date: d2.date, am: a, pm: b, cov: c, status: status });
+    }
+    var sMax = Math.max.apply(null, satTotals), sMin = Math.min.apply(null, satTotals);
+    if (sMax - sMin > 1) issues.push({ sev: 'info', cat: 'fairness', msg: 'Saturdays are uneven: ' + sMin + ' to ' + sMax + ' per person.' });
+    var rank = { legal: 0, error: 1, warn: 2, info: 3 };
+    issues.sort(function (x, y) { return rank[x.sev] - rank[y.sev]; });
+    var openOff = 0, openAll = 0;
+    pr.cfg.members.forEach(function (m, pi) { for (var j = 0; j < N; j++) if (pr.offReq[pi][j]) { openAll++; if (st[pi][j] === 0) openOff++; } });
+    return { people: people, days: dayRows, issues: issues,
+      summary: { openDays: openDays, lowDays: cMin, underDays: cIdeal, okDays: openDays - cMin - cIdeal,
+        offRequests: openAll, offGranted: openOff, satMin: sMin, satMax: sMax,
+        legal: issues.filter(function (x) { return x.sev === 'legal'; }).length } };
+  }
+
+  var api = {
+    pad: pad, ymd: ymd, parseYmd: parseYmd, addDays: addDays, addMonths: addMonths, dowMon0: dowMon0,
+    daysInMonth: daysInMonth, easter: easter, holidays: holidays, defaultConfig: defaultConfig, normReq: normReq,
+    buildDays: buildDays, monthNorm: monthNorm, buildProblem: buildProblem, Solver: Solver, generate: generate,
+    totalCost: totalCost, toCells: toCells, fromCells: fromCells, analyze: analyze, fmtD: fmtD, shiftHours: shiftHours, NAME: NAME
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = window.Engine;
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var DOWL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var TOOLS = [
+    { k: 'PTO', label: 'PTO', sub: 'approved leave', chip: 'PTO', short: 'PTO', tip: 'Approved leave. Always kept and counted as a worked shift.' },
+    { k: 'OFF', label: 'OFF', sub: 'day off request', chip: 'OFF', short: 'OFF', tip: 'A day you need off. Granted whenever coverage allows.' },
+    { k: 'PAM', label: 'Morning', sub: 'morning shift wish', chip: 'AM', short: 'AM', tip: 'If you work that day, you would like the morning shift.' },
+    { k: 'PPM', label: 'Evening', sub: 'evening shift wish', chip: 'PM', short: 'PM', tip: 'If you work that day, you would like the evening shift.' },
+    { k: 'CLR', label: 'Clear', sub: 'remove a request', chip: 'OFF', short: '', tip: 'Remove a request from a day.' },
+    { k: 'POFF', label: 'Prefer off', sub: '', chip: 'OFF', short: 'off?', tip: '', hidden: true }
+  ];
+  var SHIFT_PREF = [[-2, 'Strong morning'], [-1, 'Morning'], [0, 'No preference'], [1, 'Evening'], [2, 'Strong evening']];
+  var SAT_PREF = [[-1, 'Avoid if possible'], [0, 'No preference'], [1, 'Happy to work more']];
+
+  var TODAY = (function () { var d = new Date(); return d.getFullYear() + '-' + E.pad(d.getMonth() + 1) + '-' + E.pad(d.getDate()); })();
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function ymNow() { var d = new Date(); return d.getFullYear() + '-' + E.pad(d.getMonth() + 1); }
+  function monthLabel(ym) { var a = ym.split('-'); return MONTHS[+a[1] - 1] + ' ' + a[0]; }
+  function dayNum(date) { return +date.slice(8); }
+  function fmtLong(date) { var p = E.parseYmd(date); return DOW[E.dowMon0(date)] + ' ' + p.d + ' ' + MONTHS[p.m - 1].slice(0, 3); }
+
+  /* ---------------- storage layer (shared db when available, browser fallback) ---------------- */
+  var mem = {}, watchers = {};
+  var Data = {
+    mode: 'local', db: null, user: null, isAdmin: true, canWrite: true,
+    getRole: function () { try { return localStorage.getItem('shiftplan:role') || 'organizer'; } catch (e) { return 'organizer'; } },
+    setRole: function (r) { try { localStorage.setItem('shiftplan:role', r); } catch (e) { } if (this.mode === 'local') this.isAdmin = r !== 'member'; },
+    init: function () {
+      var self = this;
+      var p = Promise.resolve();
+      if (window.claude && window.claude.use) {
+        p = window.claude.use('db').then(function (db) { self.db = db || null; return window.claude.use('user'); })
+          .then(function (u) { self.user = u || null; })
+          .catch(function () { self.db = null; });
+      }
+      return p.then(function () {
+        self.mode = self.db ? 'live' : 'local';
+        if (!self.db) { self.isAdmin = self.getRole() !== 'member'; self.canWrite = true; return; }
+        var u = self.user;
+        return Promise.resolve(u && u.canEdit ? u.canEdit() : false).then(function (v) { self.isAdmin = !!v; })
+          .then(function () { return u && u.can ? u.can('data.write') : null; })
+          .then(function (v) { self.canWrite = v !== false; })
+          .catch(function () { });
+      });
+    },
+    lget: function (path) {
+      try { var v = localStorage.getItem('shiftplan:' + path); if (v) return JSON.parse(v); } catch (e) { }
+      return mem[path] ? clone(mem[path]) : null;
+    },
+    lset: function (path, obj) {
+      mem[path] = clone(obj);
+      try { localStorage.setItem('shiftplan:' + path, JSON.stringify(obj)); } catch (e) { }
+      (watchers[path] || []).forEach(function (cb) { cb(clone(obj)); });
+      var coll = path.split('/')[0];
+      (watchers['*' + coll] || []).forEach(function (cb) { cb(); });
+    },
+    ldel: function (path) {
+      delete mem[path]; try { localStorage.removeItem('shiftplan:' + path); } catch (e) { }
+      (watchers[path] || []).forEach(function (cb) { cb(null); });
+    },
+    watchDoc: function (path, cb) {
+      if (this.db) {
+        return this.db.doc(path).onSnapshot(function (s) { cb(s.exists ? s.data() : null, s.metadata && s.metadata.fromCache); }, function () { cb(null, false, true); });
+      }
+      watchers[path] = (watchers[path] || []).concat([cb]);
+      var self = this; setTimeout(function () { cb(self.lget(path)); }, 0);
+      return function () { watchers[path] = (watchers[path] || []).filter(function (x) { return x !== cb; }); };
+    },
+    watchRequests: function (ym, cb) {
+      if (this.db) {
+        return this.db.collection('requests').where('month', '==', ym).onSnapshot(function (snap) {
+          var o = {}; snap.docs.forEach(function (d) { var x = d.data(); if (x && x.mid) o[x.mid] = x; }); cb(o);
+        }, function () { cb({}); });
+      }
+      var self = this;
+      function load() {
+        var o = {};
+        var keys = Object.keys(mem);
+        try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i).replace('shiftplan:', '')); } catch (e) { }
+        keys.forEach(function (k) { if (k.indexOf('requests/' + ym + '_') === 0) { var v = self.lget(k); if (v && v.mid) o[v.mid] = v; } });
+        cb(o);
+      }
+      watchers['*requests'] = (watchers['*requests'] || []).concat([load]);
+      setTimeout(load, 0);
+      return function () { watchers['*requests'] = (watchers['*requests'] || []).filter(function (x) { return x !== load; }); };
+    },
+    getDoc: function (path) {
+      if (this.db) return this.db.doc(path).get().then(function (s) { return s.exists ? s.data() : null; }).catch(function () { return null; });
+      return Promise.resolve(this.lget(path));
+    },
+    setDoc: function (path, obj) {
+      if (this.db) return this.db.doc(path).set(obj);
+      this.lset(path, obj); return Promise.resolve();
+    },
+    delDoc: function (path) {
+      if (this.db) return this.db.doc(path).delete();
+      this.ldel(path); return Promise.resolve();
+    }
+  };
+
+  /* ---------------- state ---------------- */
+  var S = {
+    tab: 'requests', sub: 'mine', setSub: 'setup', ym: E.addMonths(ymNow(), 1), cfg: E.defaultConfig(), cfgSaved: false, cfgEdit: null, dirty: false,
+    reqs: {}, meta: null, draft: null, pub: null, ctx: null, me: null, tool: 'OFF', gen: null, menu: null,
+    prBase: null, pr: null, st: null, an: null, shown: null, unsubs: [], loaded: false, slow: false,
+    confirmPublish: false, saveState: '', toast: '', pending: false, rangeMode: false, anchor: null, shareBox: null, impText: '', meChosen: false
+  };
+  try { S.me = localStorage.getItem('shiftplan:me'); S.meChosen = !!S.me; } catch (e) { }
+
+  function mergeCfg(d) {
+    var def = E.defaultConfig(); if (!d) return def;
+    var o = clone(def);
+    if (d.members && d.members.length) o.members = d.members;
+    ['shifts', 'cov', 'limits', 'openHol'].forEach(function (k) {
+      if (!d[k]) return;
+      if (k === 'shifts') { o.shifts.AM = Object.assign(o.shifts.AM, d.shifts.AM || {}); o.shifts.PM = Object.assign(o.shifts.PM, d.shifts.PM || {}); }
+      else if (k === 'cov') { ['wd', 'sat', 'hol'].forEach(function (t) { o.cov[t] = Object.assign(o.cov[t], (d.cov || {})[t] || {}); }); }
+      else if (k === 'openHol') o.openHol = d.openHol; else o.limits = Object.assign(o.limits, d.limits);
+    });
+    if (d.dropFirst) o.dropFirst = d.dropFirst;
+    if (typeof d.offAllowance === 'number') o.offAllowance = d.offAllowance;
+    return o;
+  }
+
+  /* ---------------- subscriptions ---------------- */
+  function subscribeConfig() {
+    Data.watchDoc('config/main', function (d) {
+      S.cfgSaved = !!d; S.cfg = mergeCfg(d); S.loaded = true;
+      if (!S.dirty) S.cfgEdit = clone(S.cfg);
+      if (!S.me || !S.cfg.members.some(function (m) { return m.id === S.me; })) S.me = S.cfg.members[0].id;
+      recompute(); softRender();
+    });
+    setTimeout(function () { if (!S.loaded) { S.slow = true; softRender(); } }, 10000);
+  }
+  function subscribeMonth() {
+    S.unsubs.forEach(function (u) { if (u) u(); }); S.unsubs = [];
+    var ym = S.ym;
+    S.unsubs.push(Data.watchRequests(ym, function (o) { if (S.ym !== ym) return; S.reqs = o; recompute(); softRender(); }));
+    S.unsubs.push(Data.watchDoc('monthmeta/' + ym, function (d) { if (S.ym !== ym) return; S.meta = d; softRender(); }));
+    S.unsubs.push(Data.watchDoc('schedules/' + ym, function (d) { if (S.ym !== ym) return; S.pub = d; recompute(); softRender(); }));
+    if (Data.isAdmin) S.unsubs.push(Data.watchDoc('drafts/' + ym, function (d) { if (S.ym !== ym) return; S.draft = d; recompute(); softRender(); }));
+  }
+  function changeMonth(n) {
+    S.ym = E.addMonths(S.ym, n); S.reqs = {}; S.meta = null; S.draft = null; S.pub = null; S.ctx = null; S.confirmPublish = false; S.menu = null;
+    recompute(); render(); subscribeMonth();
+  }
+
+  /* ---------------- derived data ---------------- */
+  function recompute() {
+    var cfg = S.cfg;
+    S.prBase = E.buildProblem(cfg, S.ym, S.reqs, null, null);
+    S.shown = Data.isAdmin ? (S.draft || S.pub) : S.pub;
+    if (S.shown) {
+      S.pr = E.buildProblem(cfg, S.ym, S.reqs, S.shown, S.ctx);
+      S.st = E.fromCells(S.pr, S.shown.cells);
+      S.an = E.analyze(S.pr, S.st);
+    } else { S.pr = null; S.st = null; S.an = null; }
+  }
+  function canEditReq() { return Data.canWrite && (Data.isAdmin || !(S.meta && S.meta.requestsClosed)); }
+
+  /* ---------------- saving ---------------- */
+  var pendingSave = {}, saveTimers = {}, saveChain = Promise.resolve();
+  function setSaveState(t) { S.saveState = t; var el = $('#savestate'); if (el) el.textContent = t; }
+  function queueSave(path, obj) {
+    pendingSave[path] = obj; setSaveState('Saving…');
+    clearTimeout(saveTimers[path]);
+    saveTimers[path] = setTimeout(function () {
+      var data = pendingSave[path]; delete pendingSave[path];
+      saveChain = saveChain.then(function () { return Data.setDoc(path, data); })
+        .then(function () { setSaveState('Saved'); })
+        .catch(function (e) { setSaveState('Not saved: ' + (e && e.code === 'invalid_argument' ? 'you have view-only access' : 'check your connection')); });
+    }, 700);
+  }
+  function toast(msg) {
+    var el = $('#toast'); el.textContent = msg; el.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3800);
+  }
+
+  /* ---------------- generation ---------------- */
+  function sleep() { return new Promise(function (r) { setTimeout(r, 0); }); }
+  async function generate() {
+    if (S.gen) return;
+    S.gen = { progress: 0 }; render();
+    try {
+      var prev = E.addMonths(S.ym, -1);
+      var prevDoc = (await Data.getDoc('schedules/' + prev)) || (Data.isAdmin ? await Data.getDoc('drafts/' + prev) : null);
+      S.ctx = prevDoc ? prevDoc.cells : null;
+      var base = S.draft ? { cells: S.draft.cells, pins: S.draft.pins || {} } : null;
+      var pr = E.buildProblem(S.cfg, S.ym, S.reqs, base, S.ctx);
+      var restarts = 5, iters = 300000, seed = (Date.now() % 100000) + 1, best = null;
+      for (var r = 0; r < restarts; r++) {
+        var sol = new E.Solver(pr, seed * 31 + r * 977, iters);
+        while (!sol.done()) {
+          sol.step(6000);
+          S.gen.progress = (r + sol.progress()) / restarts;
+          var bar = $('#genbar i'); if (bar) bar.style.width = Math.round(S.gen.progress * 100) + '%';
+          await sleep();
+        }
+        var c = E.totalCost(pr, sol.best);
+        if (!best || c < best.cost) best = { st: sol.best.map(function (x) { return Int8Array.from(x); }), cost: c };
+      }
+      var cells = E.toCells(pr, best.st);
+      S.draft = { ym: S.ym, cells: cells, pins: (S.draft && S.draft.pins) || {}, status: 'draft', genAt: new Date().toISOString(), cost: Math.round(best.cost) };
+      await Data.setDoc('drafts/' + S.ym, S.draft).catch(function () { toast('Draft could not be saved. Check your access.'); });
+      S.confirmPublish = false;
+    } catch (e) { toast('Generation failed: ' + (e && e.message ? e.message : e)); }
+    S.gen = null; recompute(); render();
+  }
+  function ensureDraft() {
+    if (S.draft) return S.draft;
+    var cells = S.pub ? clone(S.pub.cells) : {};
+    S.cfg.members.forEach(function (m) { cells[m.id] = cells[m.id] || {}; });
+    S.draft = { ym: S.ym, cells: cells, pins: {}, status: 'draft' };
+    return S.draft;
+  }
+  function setCell(mid, date, val) {
+    var d = ensureDraft();
+    d.cells[mid] = d.cells[mid] || {}; d.pins = d.pins || {}; d.pins[mid] = d.pins[mid] || {};
+    if (val === 'AUTO') { delete d.pins[mid][date]; } else { d.cells[mid][date] = val; d.pins[mid][date] = true; }
+    recompute(); render(); queueSave('drafts/' + S.ym, d);
+  }
+
+  /* ---------------- export ---------------- */
+  function exportRows() {
+    var pr = S.pr, st = S.st, cfg = S.cfg, sh = cfg.shifts;
+    var cols = pr.days.filter(function (d) { return d.inMonth; });
+    var rows = [['Name'].concat(cols.map(function (d) { return DOW[d.dow] + ' ' + E.pad(dayNum(d.date)) + '.' + d.date.slice(5, 7); }))];
+    cfg.members.forEach(function (m, p) {
+      rows.push([m.name].concat(cols.map(function (d) {
+        if (!d.open) return d.dow === 6 ? '' : (d.hol ? 'Holiday' : '');
+        var s = st[p][d.i];
+        return s === 1 ? sh.AM.start + '-' + sh.AM.end : s === 2 ? sh.PM.start + '-' + sh.PM.end : s === 3 ? 'PTO' : 'OFF';
+      })));
+    });
+    return rows;
+  }
+  function toCsv(rows) { return rows.map(function (r) { return r.map(function (c) { return /[",\n;]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n'); }
+  async function downloadCsv() {
+    var csv = toCsv(exportRows()), name = 'schedule-' + S.ym + '.csv';
+    try {
+      var dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+      if (dl) { await dl.save({ filename: name, data: '﻿' + csv }); toast('Download started'); return; }
+    } catch (e) { if (e && e.code === 'declined') return; }
+    copyText(exportRows().map(function (r) { return r.join('\t'); }).join('\n'), 'Downloads are not available here, so the table was copied for Excel instead.');
+  }
+  function copyText(text, msg) {
+    var done = function () { toast(msg || 'Copied. Paste into Excel.'); };
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { } ta.remove();
+      if (ok) done(); else { S.shareBox = { text: text }; render(); toast('Copy was blocked. Select the text in the box and copy it.'); }
+    }
+  }
+
+
+  /* ---------------- sharing without accounts (links and codes) ---------------- */
+  function b64u(bytes) { var t = ''; for (var i = 0; i < bytes.length; i++) t += String.fromCharCode(bytes[i]); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; var t = atob(str), a = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; }
+  async function pipeBytes(stream, bytes) { var w = stream.writable.getWriter(); w.write(bytes); w.close(); return new Uint8Array(await new Response(stream.readable).arrayBuffer()); }
+  async function pack(obj) {
+    var raw = new TextEncoder().encode(JSON.stringify(obj));
+    try { if (window.CompressionStream) return 'z' + b64u(await pipeBytes(new CompressionStream('deflate-raw'), raw)); } catch (e) { }
+    return 'p' + b64u(raw);
+  }
+  async function unpack(code) {
+    try {
+      var kind = code.charAt(0), bytes = unb64u(code.slice(1));
+      if (kind === 'z') bytes = await pipeBytes(new DecompressionStream('deflate-raw'), bytes); else if (kind !== 'p') return null;
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) { return null; }
+  }
+  function baseUrl() { return location.href.split('#')[0]; }
+  function findCodes(text) { var out = [], re = /SHIFTPLAN\s+([zp][A-Za-z0-9_-]{8,})/g, m; while ((m = re.exec(text || ''))) out.push(m[1]); return out; }
+  function listDays(rq, val) {
+    return Object.keys(rq.days).filter(function (k) { return rq.days[k] === val && k.indexOf(S.ym) === 0; }).sort().map(function (k) { return +k.slice(8); }).join(', ');
+  }
+  async function requestMessage() {
+    var rq = E.normReq(S.reqs[S.me]), m = S.cfg.members.filter(function (x) { return x.id === S.me; })[0] || { name: S.me };
+    var days = {}; Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0) days[k] = rq.days[k]; });
+    var code = await pack({ t: 'req', ym: S.ym, mid: S.me, name: m.name, rq: { days: days, shiftPref: rq.shiftPref, satPref: rq.satPref, wkOff: rq.wkOff, note: rq.note } });
+    var sp = SHIFT_PREF.filter(function (x) { return x[0] === rq.shiftPref; })[0], sat = SAT_PREF.filter(function (x) { return x[0] === rq.satPref; })[0];
+    var L = ['Shift requests · ' + m.name + ' · ' + monthLabel(S.ym)];
+    var parts = [['PTO', 'PTO'], ['OFF', 'OFF'], ['PAM', 'Morning wish'], ['PPM', 'Evening wish']].map(function (x) { var d = listDays({ days: days }, x[0]); return d ? x[1] + ': ' + d : ''; }).filter(Boolean);
+    L.push(parts.length ? parts.join(' · ') : 'No day-specific requests');
+    L.push('Prefers: ' + sp[1].toLowerCase() + ' · Saturdays: ' + sat[1].toLowerCase() + (rq.wkOff.length ? ' · Rather off: ' + rq.wkOff.map(function (i) { return DOW[i]; }).join(', ') : ''));
+    if (rq.note) L.push('Note: ' + rq.note);
+    L.push('SHIFTPLAN ' + code);
+    return L.join('\n');
+  }
+  async function importRequests(text) {
+    var codes = findCodes(text), ok = [], bad = 0, other = {};
+    var VALID = { PTO: 1, OFF: 1, POFF: 1, PAM: 1, PPM: 1 };
+    for (var i = 0; i < codes.length; i++) {
+      var o = await unpack(codes[i]);
+      if (!o || o.t !== 'req' || !o.rq || !/^\d{4}-\d{2}$/.test(o.ym || '')) { bad++; continue; }
+      var nm = String(o.name || '').trim().toLowerCase();
+      var m = S.cfg.members.filter(function (x) { return x.name.trim().toLowerCase() === nm; })[0] || S.cfg.members.filter(function (x) { return x.id === o.mid; })[0];
+      if (!m) { bad++; continue; }
+      var rq = E.normReq(o.rq), days = {};
+      Object.keys(rq.days).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && VALID[rq.days[k]] && k.indexOf(o.ym) === 0) days[k] = rq.days[k]; });
+      var doc = { month: o.ym, mid: m.id, days: days, shiftPref: Math.max(-2, Math.min(2, rq.shiftPref | 0)), satPref: Math.max(-1, Math.min(1, rq.satPref | 0)),
+        wkOff: (rq.wkOff || []).filter(function (x) { return x >= 0 && x <= 5; }), note: String(rq.note || '').slice(0, 500), updatedAt: new Date().toISOString() };
+      await Data.setDoc('requests/' + o.ym + '_' + m.id, doc);
+      ok.push(m.name); if (o.ym !== S.ym) other[o.ym] = 1;
+    }
+    return { ok: ok, bad: bad, other: Object.keys(other), found: codes.length };
+  }
+  function scheduleText() {
+    var pr = S.pr, st = S.st, cfg = S.cfg, sh = cfg.shifts, L = [];
+    L.push('Schedule ' + monthLabel(S.ym));
+    L.push('AM ' + sh.AM.start + '–' + sh.AM.end + ' · PM ' + sh.PM.start + '–' + sh.PM.end);
+    L.push('');
+    pr.days.filter(function (d) { return d.inMonth && d.open; }).forEach(function (d) {
+      var am = [], pm = [], off = [];
+      cfg.members.forEach(function (m, p) { var v = st[p][d.i]; if (v === 1) am.push(m.name); else if (v === 2) pm.push(m.name); else off.push(m.name + (v === 3 ? ' (PTO)' : '')); });
+      L.push(DOW[d.dow] + ' ' + E.pad(dayNum(d.date)) + '.' + d.date.slice(5, 7) + (d.hol ? ' (' + d.hol.name + ')' : '') + '  AM: ' + (am.join(', ') || '–') + '  |  PM: ' + (pm.join(', ') || '–') + (off.length ? '  |  Off: ' + off.join(', ') : ''));
+    });
+    return L.join('\n');
+  }
+  async function importFromHash() {
+    var m = /^#([ts])=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+    if (!m || Data.mode !== 'local') return;
+    var o = await unpack(m[2]);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+    if (!o || !o.cfg || !o.cfg.members) { toast('That link could not be read. Ask for a new one.'); return; }
+    var fresh = !Data.lget('config/main');
+    if (fresh) Data.setRole('member');
+    if (fresh || !Data.isAdmin) await Data.setDoc('config/main', Object.assign({ v: 1 }, o.cfg));
+    if (o.t === 'sched' && o.cells && /^\d{4}-\d{2}$/.test(o.ym || '')) {
+      S.ym = o.ym; S.tab = 'schedule';
+      await Data.setDoc('schedules/' + o.ym, { ym: o.ym, cells: o.cells, publishedAt: new Date().toISOString() });
+      S.importMsg = 'Schedule for ' + monthLabel(o.ym) + ' loaded on this device.';
+    } else S.importMsg = 'Team loaded. Choose your name in the Requests tab.';
+  }
+
+  /* ---------------- views ---------------- */
+  function roleBadge() {
+    if (Data.isAdmin) return '<span class="badge ok">Organizer</span>';
+    if (Data.canWrite) return '<span class="badge">Team member</span>';
+    return '<span class="badge warn">View only</span>';
+  }
+  function header() {
+    var mode = Data.mode === 'live' ? '<span class="badge ok">Shared live</span>' : '<span class="badge warn" title="Requests and schedules are stored in this browser. Use the share buttons to send them to the team.">On this device</span>';
+    return '<header class="top"><div class="wrap">' +
+      '<div class="brand"><h1>Team Shift Planner</h1><span>Mon to Sat, Sunday off · Polish Labour Code checks</span></div>' +
+      '<div class="badges">' + mode + roleBadge() + '</div>' +
+      '<div class="monthnav"><button class="iconbtn" data-act="prev" aria-label="Previous month">‹</button><div class="label">' + monthLabel(S.ym) + '</div><button class="iconbtn" data-act="next" aria-label="Next month">›</button></div>' +
+      '</div>' +
+      '<nav class="tabs" role="tablist"><div class="wrap">' +
+      [['requests', 'Requests'], ['schedule', 'Schedule'], ['settings', 'Settings']].map(function (t) {
+        return '<button class="tab' + (t[0] === 'settings' ? ' push' : '') + '" role="tab" data-act="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>';
+      }).join('') + '</div></nav></header>';
+  }
+
+  function banner() {
+    var out = '';
+    if (!S.cfgSaved && S.loaded && !(Data.mode === 'local' && !Data.isAdmin)) out += '<div class="notice info">Team settings have not been saved yet, so the page shows placeholder names. ' + (Data.isAdmin ? 'Open Settings, enter your names and save.' : 'Ask the organizer to finish Settings.') + '</div>';
+    if (S.slow && !S.loaded) out += '<div class="notice bad">The shared data cannot be reached yet. What you see may be out of date.</div>';
+    if (S.importMsg) out += '<div class="notice info">' + esc(S.importMsg) + '</div>';
+    if (Data.mode === 'local' && !Data.isAdmin && !S.meChosen && S.tab === 'requests') out += '<div class="notice bad">Choose your name in "Requests for" before you start, so your requests go out under the right name.</div>';
+    if (S.shareBox) out += '<div class="card"><h2>Copy this text</h2><p class="hint">Automatic copy was blocked. Select everything below, copy it and paste it into WhatsApp.</p><textarea id="sharebox" readonly rows="6">' + esc(S.shareBox.text) + '</textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="closebox">Close</button></div></div>';
+    return out;
+  }
+
+  /* ---- schedule tab ---- */
+  function capacityFacts(pr) {
+    var supply = 0, ideal = 0, min = 0, totalPto = 0;
+    pr.cfg.members.forEach(function (m, p) { supply += Math.max(0, pr.T - pr.ptoCount[p]); totalPto += pr.ptoCount[p]; });
+    pr.days.forEach(function (d) { if (d.open) { ideal += d.cov.iAM + d.cov.iPM; min += d.cov.mAM + d.cov.mPM; } });
+    return { supply: supply, ideal: ideal, min: min, pto: totalPto };
+  }
+  function scheduleTab() {
+    var pr = S.prBase, nm = pr.norm, cap = capacityFacts(pr), cfg = S.cfg;
+    var deadline = E.addDays(S.ym + '-01', -7);
+    var today = new Date(); var tstr = today.getFullYear() + '-' + E.pad(today.getMonth() + 1) + '-' + E.pad(today.getDate());
+    var daysLeft = Math.round((Date.parse(deadline) - Date.parse(tstr)) / 86400000);
+    var submitted = cfg.members.filter(function (m) { return S.reqs[m.id]; }).length;
+    var capCls = cap.supply >= cap.ideal ? 'ok' : cap.supply >= cap.min ? 'warn' : 'bad';
+    var an = S.an, sum = an ? an.summary : null;
+    var facts = '<div class="facts">' +
+      '<div class="fact"><b>' + nm.normH + ' h</b><span>Monthly norm per person · ' + nm.T + ' shifts of ' + nm.shiftH + ' h</span></div>' +
+      '<div class="fact ' + capCls + '"><b>' + cap.supply + ' / ' + cap.ideal + '</b><span>Shifts available vs target coverage (minimum ' + cap.min + ')' + (cap.pto ? ', after ' + cap.pto + ' leave days' : '') + '</span></div>' +
+      '<div class="fact ' + (daysLeft < 0 ? 'bad' : daysLeft <= 7 ? 'warn' : '') + '"><b>' + fmtLong(deadline) + '</b><span>Send the schedule to your manager by this date, 7 days before the month starts' + (daysLeft >= 0 ? ' · ' + daysLeft + ' days left' : ' · passed') + '</span></div>' +
+      '<div class="fact"><b>' + submitted + ' / ' + cfg.members.length + '</b><span>Requests received' + (S.meta && S.meta.requestsClosed ? ' · closed' : '') + '</span></div></div>';
+    var bar = '';
+    if (Data.isAdmin) {
+      var pubSame = S.pub && S.draft && JSON.stringify(S.pub.cells) === JSON.stringify(S.draft.cells);
+      bar = '<div class="row">' +
+        '<button class="btn primary" data-act="gen"' + (S.gen ? ' disabled' : '') + '>' + (S.draft ? 'Generate again' : 'Generate schedule') + '</button>' +
+        (S.gen ? '<div class="progress" id="genbar"><i style="width:' + Math.round(S.gen.progress * 100) + '%"></i></div><span class="muted small">Balancing…</span>' : '') +
+        (S.shown ? '<button class="btn" data-act="wtxt">Copy for WhatsApp</button><button class="btn" data-act="csv">Download CSV</button><button class="btn" data-act="copy">Copy for Excel</button>' + (Data.mode === 'local' ? '<button class="btn" data-act="slink">Copy schedule link</button>' : '') : '') +
+        (S.draft ? (S.confirmPublish ? '<button class="btn primary" data-act="publish2">Confirm: show to everyone</button><button class="btn ghost" data-act="cancelpub">Cancel</button>' : '<button class="btn" data-act="publish"' + (pubSame ? ' disabled' : '') + '>' + (S.pub ? 'Share changes with team' : 'Share with team') + '</button>') : '') +
+        (S.draft && S.pub ? '<button class="btn ghost danger small" data-act="discard">Discard draft</button>' : '') +
+        '<span class="grow"></span><span class="badge ' + (S.pub ? (pubSame ? 'ok' : 'warn') : '') + '">' + (S.pub ? (pubSame ? 'Shared with the team' : 'Draft differs from shared version') : S.draft ? 'Draft, only you can see it' : 'No schedule yet') + '</span></div>' +
+        (Data.mode === 'local' ? '<p class="muted small" style="margin:6px 0 0">To send it to the team: "Copy schedule link" gives a link that opens the schedule on their phone. "Copy for WhatsApp" gives plain text for the group chat.</p>' : '') +
+        '<p class="muted small" style="margin:6px 0 0">Click a cell to change it by hand. Changed cells are pinned (dark corner) and stay when you generate again.</p>';
+    } else if (S.pub) {
+      bar = '<div class="row"><button class="btn" data-act="wtxt">Copy for WhatsApp</button><button class="btn" data-act="csv">Download CSV</button><button class="btn" data-act="copy">Copy for Excel</button><span class="grow"></span><span class="badge ok">Shared ' + (S.pub.publishedAt ? new Date(S.pub.publishedAt).toLocaleDateString('en-GB') : '') + '</span></div>';
+    }
+    var body;
+    if (!S.shown) body = '<div class="card"><h2>' + (Data.isAdmin ? 'No schedule for ' + monthLabel(S.ym) + ' yet' : 'The schedule for ' + monthLabel(S.ym) + ' is not ready yet') + '</h2><p class="hint">' + (Data.isAdmin ? 'Once everyone has filled in the Requests tab, press Generate schedule.' : 'Fill in your requests in the Requests tab meanwhile.') + '</p></div>';
+    else body = '<div class="card"><div class="stack">' + (an ? summaryFacts(an) : '') + rosterGrid() + legend() + '</div></div>' + (an ? issuesCard(an) : '');
+    return '<div class="card"><div class="stack">' + facts + bar + '</div></div>' + body;
+  }
+  function stepper() {
+    var n = S.cfg.members.filter(function (m) { return S.reqs[m.id]; }).length, tot = S.cfg.members.length;
+    var steps = [['Setup', S.cfgSaved, S.cfgSaved ? 'Team and rules saved' : 'Save names in Setup'], ['Requests', n > 0, n + ' of ' + tot + ' sent'], ['Schedule', !!(S.draft || S.pub), S.draft || S.pub ? 'Generated' : 'Press Generate'], ['Published', !!S.pub, S.pub ? 'Visible to the team' : 'Not yet visible']];
+    return '<ol class="steps">' + steps.map(function (x, i) { return '<li class="' + (x[1] ? 'done' : '') + '"><span>' + (x[1] ? '\u2713' : i + 1) + '</span><div><b>' + x[0] + '</b><small>' + x[2] + '</small></div></li>'; }).join('') + '</ol>';
+  }
+  function summaryFacts(an) {
+    var s = an.summary;
+    return '<div class="facts">' +
+      '<div class="fact ' + (s.lowDays ? 'bad' : s.underDays ? 'warn' : 'ok') + '"><b>' + s.okDays + ' / ' + s.openDays + '</b><span>Days at target coverage' + (s.lowDays ? ' · ' + s.lowDays + ' below minimum' : '') + '</span></div>' +
+      '<div class="fact ' + (s.offRequests && s.offGranted < s.offRequests ? 'warn' : 'ok') + '"><b>' + s.offGranted + ' / ' + s.offRequests + '</b><span>Day-off requests granted</span></div>' +
+      '<div class="fact ' + (s.legal ? 'bad' : 'ok') + '"><b>' + (s.legal ? s.legal + ' issues' : 'All clear') + '</b><span>Labour Code checks (hours, rest, Sundays)</span></div>' +
+      '<div class="fact ' + (s.satMax - s.satMin > 1 ? 'warn' : 'ok') + '"><b>' + s.satMin + (s.satMax !== s.satMin ? '–' + s.satMax : '') + '</b><span>Saturdays per person</span></div></div>';
+  }
+  function rosterGrid() {
+    var pr = S.pr, st = S.st, an = S.an, cfg = S.cfg, edit = Data.isAdmin && !S.gen;
+    var cols = pr.days.filter(function (d) { return d.inMonth; });
+    var h = '<div class="gridwrap"><table class="grid"><thead><tr><th class="name">Team</th>';
+    cols.forEach(function (d) {
+      var cls = (d.open ? '' : 'closed ') + (d.hol ? 'hol ' : '') + (d.sat ? 'sat ' : '') + (d.dow === 0 ? 'mon ' : '') + (d.date === TODAY ? 'today' : '');
+      h += '<th class="' + cls + '"' + (d.hol ? ' title="' + esc(d.hol.name) + (d.open ? ' (team works)' : ' (closed)') + '"' : '') + '>' + (d.open || !d.hol ? dayNum(d.date) : '<span>' + dayNum(d.date) + '</span>') + '<small>' + DOW[d.dow].slice(0, d.open ? 3 : 1) + '</small></th>';
+    });
+    h += '<th class="stat">Shifts</th><th class="stat">Hours</th><th class="stat">PM %</th><th class="stat">Sat</th></tr></thead><tbody>';
+    cfg.members.forEach(function (m, p) {
+      var pp = an.people[p], pins = (S.draft && S.draft.pins && S.draft.pins[m.id]) || {};
+      h += '<tr><td class="name">' + esc(m.name) + '</td>';
+      cols.forEach(function (d) {
+        if (!d.open) { h += '<td class="closed"></td>'; return; }
+        var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (d.dow === 0 ? ' mon' : '');
+        if (edit && s !== 3) cls += ' edit';
+        if (pr.offReq[p][d.i]) cls += s === 1 || s === 2 ? ' denied' : ' wantoff';
+        if (pins[d.date] && Data.isAdmin) cls += ' pinned';
+        h += '<td class="' + cls + '" ' + (edit && s !== 3 ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date)) + '">' + (s === 0 ? '·' : nm) + '</td>';
+      });
+      var bad = pp.credit !== pp.T;
+      h += '<td class="stat' + (bad ? ' bad' : '') + '">' + pp.credit + '/' + pp.T + '</td><td class="stat' + (bad ? ' bad' : '') + '">' + pp.hours + '</td><td class="stat">' + Math.round(pp.pmShare * 100) + '</td><td class="stat">' + pp.sat + '</td></tr>';
+    });
+    h += '</tbody><tfoot>';
+    ['am', 'pm'].forEach(function (k) {
+      h += '<tr><td class="name">' + (k === 'am' ? 'Morning' : 'Evening') + '</td>';
+      cols.forEach(function (d) {
+        if (!d.open) { h += '<td class="closed"></td>'; return; }
+        var row = an.days.filter(function (x) { return x.i === d.i; })[0];
+        var n = row[k], mn = k === 'am' ? row.cov.mAM : row.cov.mPM, id = k === 'am' ? row.cov.iAM : row.cov.iPM;
+        h += '<td class="' + (n < mn ? 'cov-low' : n < id ? 'cov-under' : 'cov-ok') + '" title="Target ' + id + ', minimum ' + mn + '">' + n + '</td>';
+      });
+      h += '<td colspan="4"></td></tr>';
+    });
+    return h + '</tfoot></table></div>';
+  }
+  function legend() {
+    return '<div class="legend"><span><span class="chip AM">AM</span> ' + S.cfg.shifts.AM.start + '–' + S.cfg.shifts.AM.end + '</span><span><span class="chip PM">PM</span> ' + S.cfg.shifts.PM.start + '–' + S.cfg.shifts.PM.end + '</span><span><span class="chip PTO">PTO</span> leave</span><span>· day off</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pto)"></span> requested off, granted</span><span><span style="display:inline-block;width:14px;height:14px;box-shadow:inset 0 0 0 2px var(--bad)"></span> requested off, not possible</span></div>';
+  }
+  function issuesCard(an) {
+    var groups = [['legal', 'Labour Code', ['legal']], ['coverage', 'Coverage', ['coverage']], ['request', 'Requests', ['request']], ['fairness', 'Fairness', ['fairness']]];
+    var html = '';
+    groups.forEach(function (g) {
+      var items = an.issues.filter(function (i) { return i.cat === g[0]; });
+      var hard = items.filter(function (i) { return i.sev === 'legal'; }).length;
+      html += '<div><h3>' + g[1] + ' <span class="badge ' + (hard ? 'bad' : items.length ? 'warn' : 'ok') + '">' + (items.length || 'clear') + '</span></h3>';
+      if (!items.length) html += '<p class="pass" style="margin:0">' + (g[0] === 'legal' ? 'Monthly hours match the norm, every rest period is long enough, nobody works Sunday.' : 'Nothing to flag.') + '</p>';
+      else html += '<ul>' + items.map(function (i) { return '<li class="' + i.sev + '">' + esc(i.msg) + '</li>'; }).join('') + '</ul>';
+      html += '</div>';
+    });
+    return '<div class="card"><h2>Checks</h2><p class="hint">The tool recalculates after every manual change.</p><div class="issues">' + html + '</div></div>';
+  }
+
+  /* ---- requests tab ---- */
+  function memberSelect() {
+    return '<div class="field"><label for="me">Requests for</label><select id="me" data-act="me">' + S.cfg.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === S.me ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select></div>';
+  }
+  function requestsTab() {
+    var sub = '<div class="row"><div class="sub"><button data-act="sub" data-s="mine" aria-pressed="' + (S.sub === 'mine') + '">My requests</button><button data-act="sub" data-s="all" aria-pressed="' + (S.sub === 'all') + '">Team overview</button></div><span class="grow"></span><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div>';
+    return '<div class="card">' + sub + '</div>' + (S.sub === 'mine' ? myRequests() : requestOverview());
+  }
+  function myRequests() {
+    var can = canEditReq(), rq = E.normReq(S.reqs[S.me]);
+    var days = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.inMonth; });
+    var offCount = Object.keys(rq.days).filter(function (k) { return rq.days[k] === 'OFF' && k.indexOf(S.ym) === 0; }).length;
+    var closed = S.meta && S.meta.requestsClosed;
+    var html = '';
+    if (closed) html += '<div class="notice">' + (Data.isAdmin ? 'Requests are closed for the team. You can still edit as organizer.' : 'The organizer closed requests for ' + monthLabel(S.ym) + '. Your entries are read-only.') + (S.meta.deadline ? ' Deadline was ' + esc(S.meta.deadline) + '.' : '') + '</div>';
+    else if (S.meta && S.meta.deadline) html += '<div class="notice info">Please send your requests by <b>' + esc(S.meta.deadline) + '</b>.</div>';
+    if (!Data.canWrite) html += '<div class="notice">You have view-only access. Ask the organizer to share the page with you as Contributor so your requests can be saved.</div>';
+    var tools = TOOLS.filter(function (t) { return !t.hidden; }).map(function (t) { return '<button class="tool t-' + t.k + '" data-act="tool" data-k="' + t.k + '" aria-pressed="' + (S.tool === t.k) + '" title="' + esc(t.tip) + '"><b>' + t.label + '</b><small>' + t.sub + '</small></button>'; }).join('') +
+      '<button class="tool t-RANGE" data-act="range" aria-pressed="' + S.rangeMode + '" title="Apply the selected type to several days: tap the first day, then the last"><b>Range</b><small>' + (S.rangeMode ? (S.anchor ? 'now tap the last day' : 'tap the first day') : 'several days at once') + '</small></button>';
+    var counts = { PTO: 0, OFF: 0, PAM: 0, PPM: 0 };
+    Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0 && counts[rq.days[k]] !== undefined) counts[rq.days[k]]++; });
+    var summary = '<div class="row small">' + [['PTO', 'PTO', counts.PTO], ['OFF', 'OFF', counts.OFF], ['AM', 'Morning', counts.PAM], ['PM', 'Evening', counts.PPM]].map(function (x) { return '<span><span class="chip ' + x[0] + '">' + x[1] + '</span> <b>' + x[2] + '</b></span>'; }).join('') + '</div>';
+    var cal = DOW.map(function (d) { return '<div class="h">' + d + '</div>'; }).join('');
+    for (var b = 0; b < days[0].dow; b++) cal += '<div class="day blank"></div>';
+    days.forEach(function (d) {
+      var v = rq.days[d.date];
+      if (!d.open) { cal += '<div class="day closed"><span class="n">' + dayNum(d.date) + '</span><small>' + (d.hol ? esc(d.hol.name) : 'Sunday') + '</small></div>'; return; }
+      var t = TOOLS.filter(function (x) { return x.k === v; })[0];
+      cal += '<button class="day' + (v ? ' on-' + v : '') + (d.hol ? ' hol' : '') + (S.rangeMode && S.anchor === d.date ? ' anchor' : '') + (d.date === TODAY ? ' today' : '') + '" data-act="day" data-d="' + d.date + '"' + (can ? '' : ' disabled') + '><span class="n">' + dayNum(d.date) + '</span>' + (d.hol ? '<small class="muted">' + esc(d.hol.name) + '</small>' : '') + (t ? '<span class="chip ' + t.chip + '">' + t.short + '</span>' : '') + '</button>';
+    });
+    html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<div class="muted small grow">1. Pick PTO, OFF, Morning or Evening. 2. Tap the days. Tap a marked day again to remove it. Use Range (or Shift + click) for several days. Everyone sees the Team overview, so you can avoid clashing with colleagues.</div></div></div>';
+    html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint">OFF requests used: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested. PTO is always kept. OFF is granted when coverage allows. Morning or Evening is a wish for that day if you work.</p><div class="stack"><div class="tools">' + tools + '</div>' + summary + '<div class="cal">' + cal + '</div></div></div>';
+    var dis = can ? '' : ' disabled';
+    if (Data.mode === 'local' && !Data.isAdmin) html += '<div class="card"><h2>Send your requests</h2><p class="hint">When you are done, copy your requests and paste them in the team WhatsApp chat (or send them privately to the organizer). The organizer imports them in one click.</p><div class="row"><button class="btn primary" data-act="reqcode">Copy my requests for WhatsApp</button><button class="btn" data-act="role" data-r="organizer">I am the organizer</button></div></div>';
+    html += '<div class="card"><h2>General preferences</h2><p class="hint">These apply to every month until you change them.</p><div class="cols">' +
+      '<div class="field"><span class="lab">Shift you prefer</span><div class="seg wrap">' + SHIFT_PREF.map(function (o) { return '<button data-act="shiftpref" data-v="' + o[0] + '" aria-pressed="' + (rq.shiftPref === o[0]) + '"' + dis + '>' + o[1] + '</button>'; }).join('') + '</div><span class="muted small">Morning ' + S.cfg.shifts.AM.start + '–' + S.cfg.shifts.AM.end + ', evening ' + S.cfg.shifts.PM.start + '–' + S.cfg.shifts.PM.end + '.</span></div>' +
+      '<div class="field"><span class="lab">Saturdays</span><div class="seg wrap">' + SAT_PREF.map(function (o) { return '<button data-act="satpref" data-v="' + o[0] + '" aria-pressed="' + (rq.satPref === o[0]) + '"' + dis + '>' + o[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="field"><span class="lab">Weekdays you would rather have off</span><div class="seg wrap">' + DOW.slice(0, 6).map(function (n, i) { return '<button data-act="wkoff" data-v="' + i + '" aria-pressed="' + (rq.wkOff.indexOf(i) >= 0) + '"' + dis + '>' + n + '</button>'; }).join('') + '</div><span class="muted small">Used as a gentle nudge, for example a fixed class or appointment.</span></div>' +
+      '<div class="field" style="grid-column: 1 / -1"><label for="note">Note for the team</label><textarea id="note" data-act="note"' + dis + '>' + esc(rq.note) + '</textarea></div></div></div>';
+    return html;
+  }
+  function requestOverview() {
+    var pr = S.prBase, cfg = S.cfg, cols = pr.days.filter(function (d) { return d.inMonth; });
+    var html = '';
+    if (Data.mode === 'local' && Data.isAdmin) html += '<div class="card"><h2>Import requests from WhatsApp</h2><p class="hint">Copy the messages your colleagues sent (several at once is fine), paste them here and press Import. Their requests appear in the grid below.</p><textarea id="impbox" data-act="imptext" placeholder="Paste the messages here" rows="4">' + esc(S.impText) + '</textarea><div class="row" style="margin-top:8px"><button class="btn primary" data-act="importreq">Import</button></div></div>';
+    var h = '<div class="gridwrap"><table class="grid"><thead><tr><th class="name">Team</th>';
+    cols.forEach(function (d) { h += '<th class="' + (d.open ? '' : 'closed ') + (d.hol ? 'hol ' : '') + (d.sat ? 'sat ' : '') + (d.dow === 0 ? 'mon ' : '') + (d.date === TODAY ? 'today' : '') + '">' + dayNum(d.date) + '<small>' + DOW[d.dow].slice(0, d.open ? 3 : 1) + '</small></th>'; });
+    h += '<th class="stat">Updated</th></tr></thead><tbody>';
+    var unavailable = {};
+    cfg.members.forEach(function (m) {
+      var rq = E.normReq(S.reqs[m.id]);
+      h += '<tr><td class="name">' + esc(m.name) + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
+      cols.forEach(function (d) {
+        if (!d.open) { h += '<td class="closed"></td>'; return; }
+        var v = rq.days[d.date];
+        if (v === 'OFF' || v === 'PTO') unavailable[d.date] = (unavailable[d.date] || 0) + 1;
+        var t = TOOLS.filter(function (x) { return x.k === v; })[0];
+        h += '<td class="c' + (d.dow === 0 ? ' mon' : '') + ' ' + (v === 'PTO' ? 's-PTO' : v ? 'r-' + v : 's-OFF') + '">' + (t ? (v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : 'PM') : '') + '</td>';
+      });
+      var u = S.reqs[m.id] && S.reqs[m.id].updatedAt;
+      h += '<td class="stat small">' + (u ? new Date(u).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '–') + '</td></tr>';
+    });
+    h += '</tbody><tfoot><tr><td class="name">Available</td>';
+    cols.forEach(function (d) {
+      if (!d.open) { h += '<td class="closed"></td>'; return; }
+      var av = cfg.members.length - (unavailable[d.date] || 0), c = d.cov;
+      var cls = av < c.mAM + c.mPM ? 'cov-low' : av < c.iAM + c.iPM ? 'cov-under' : 'cov-ok';
+      h += '<td class="' + cls + '" title="Target ' + (c.iAM + c.iPM) + ' people, minimum ' + (c.mAM + c.mPM) + '">' + av + '</td>';
+    });
+    h += '<td></td></tr></tfoot></table></div>';
+    html += '<div class="card"><h2>Team overview, ' + monthLabel(S.ym) + '</h2><p class="hint">OFF and PTO reduce who is available. The bottom row turns amber when fewer people are free than the coverage target, red when below the minimum.</p><div class="stack">' + h +
+      '<div class="legend"><span><span class="chip OFF" style="background:var(--bad-bg);color:var(--bad)">OFF</span> day off requested</span><span><span class="chip PTO">PTO</span> leave</span><span><span class="chip AM">AM</span> <span class="chip PM">PM</span> shift wishes</span></div></div></div>';
+    return html;
+  }
+
+  /* ---- settings ---- */
+  function requestControls() {
+    if (!Data.isAdmin) return '';
+    return '<div class="card"><h2>Requests for ' + monthLabel(S.ym) + '</h2><p class="hint">Optional. Set a deadline for the team, or close requests once you start building the schedule.</p><div class="row">' +
+      '<div class="field"><label for="deadline">Request deadline</label><input type="date" id="deadline" data-act="deadline" value="' + esc((S.meta && S.meta.deadline) || '') + '"></div>' +
+      '<button class="btn" data-act="closereq">' + (S.meta && S.meta.requestsClosed ? 'Reopen requests' : 'Close requests') + '</button>' +
+      '<span class="muted small">Closing stops everyone else from editing; you can still change anything.</span></div></div>';
+  }
+  function settingsTab() {
+    var nav = '<div class="card"><div class="row"><div class="sub"><button data-act="setsub" data-s="setup" aria-pressed="' + (S.setSub === 'setup') + '">Team and shifts</button><button data-act="setsub" data-s="rules" aria-pressed="' + (S.setSub === 'rules') + '">Labour rules</button></div></div></div>';
+    return nav + (S.setSub === 'rules' ? rulesTab() : requestControls() + setupTab());
+  }
+
+  function setupTab() {
+    var c = S.cfgEdit || S.cfg, dis = Data.isAdmin ? '' : ' disabled';
+    var h = '';
+    if (Data.mode === 'local') {
+      h += '<div class="card"><h2>Share with the team</h2>' + (Data.isAdmin ?
+        '<p class="hint">1. Enter the names below and press Save settings. 2. Copy the team link and post it in your WhatsApp group. Everyone who opens it gets the same names and shifts, and picks their own name.</p><div class="row"><button class="btn primary" data-act="teamlink"' + (S.cfgSaved ? '' : ' disabled') + '>Copy team link</button>' + (S.cfgSaved ? '' : '<span class="muted small">Save your settings first.</span>') + '<span class="grow"></span><span class="muted small">This device is in organizer mode.</span><button class="btn small ghost" data-act="role" data-r="member">Switch to team member</button></div>' :
+        '<p class="hint">This device is in team member mode: you fill in your requests and see the schedule the organizer sends. Only the organizer changes settings.</p><div class="row"><button class="btn small" data-act="role" data-r="organizer">Switch to organizer</button></div>') + '</div>';
+    }
+    if (!Data.isAdmin) h += '<div class="notice info">Only the organizer can change settings. You can read them here.</div>';
+    h += '<div class="card"><h2>Team</h2><p class="hint">Seven people expected. Names appear in the grid and in exports.</p><div class="members">' +
+      c.members.map(function (m, i) { return '<div class="row"><input type="text" data-member="' + i + '" value="' + esc(m.name) + '" aria-label="Name ' + (i + 1) + '"' + dis + '><button class="btn small ghost danger" data-act="delmember" data-i="' + i + '"' + dis + (c.members.length <= 2 ? ' disabled' : '') + '>Remove</button></div>'; }).join('') +
+      '<div><button class="btn small" data-act="addmember"' + dis + (c.members.length >= 12 ? ' disabled' : '') + '>Add person</button></div></div></div>';
+    h += '<div class="card"><h2>Shifts</h2><p class="hint">Paid time is start to end minus the unpaid break. With 30 minutes break both shifts count as 8 h.</p><table class="plain"><thead><tr><th>Shift</th><th>Start</th><th>End</th><th>Break (min)</th><th>Paid hours</th></tr></thead><tbody>' +
+      ['AM', 'PM'].map(function (k) { return '<tr><td><span class="chip ' + k + '">' + k + '</span> ' + (k === 'AM' ? 'Morning' : 'Evening') + '</td><td><input type="text" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" size="6" data-cfg="shifts.' + k + '.start" value="' + c.shifts[k].start + '"' + dis + '></td><td><input type="text" data-time="1" inputmode="numeric" maxlength="5" placeholder="HH:MM" size="6" data-cfg="shifts.' + k + '.end" value="' + c.shifts[k].end + '"' + dis + '></td><td><input type="number" min="0" max="120" data-cfg="shifts.' + k + '.brk" data-num="1" value="' + c.shifts[k].brk + '"' + dis + '></td><td class="mono">' + E.shiftHours(c.shifts[k]).toFixed(2) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    var covRows = [['wd', 'Weekday'], ['sat', 'Saturday'], ['hol', 'Open public holiday']];
+    h += '<div class="card"><h2>People needed on the phones</h2><p class="hint">Target is what the tool aims for. Minimum is what it protects, even if it has to refuse a day-off request. When there are not enough people for every target, the tool drops the shift you pick below first.</p><table class="plain"><thead><tr><th>Day</th><th>Morning target</th><th>Morning min</th><th>Evening target</th><th>Evening min</th></tr></thead><tbody>' +
+      covRows.map(function (r) { return '<tr><td>' + r[1] + '</td>' + ['iAM', 'mAM', 'iPM', 'mPM'].map(function (f) { return '<td><input type="number" min="0" max="12" data-cfg="cov.' + r[0] + '.' + f + '" data-num="1" value="' + c.cov[r[0]][f] + '"' + dis + '></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' +
+      '<div class="row" style="margin-top:12px"><div class="field"><label for="drop">When short-staffed, reduce first</label><select id="drop" data-cfg="dropFirst"' + dis + '>' + [['PM', 'Evening'], ['AM', 'Morning'], ['even', 'Both equally']].map(function (o) { return '<option value="' + o[0] + '"' + (c.dropFirst === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div></div>';
+    h += '<div class="card"><h2>Limits</h2><p class="hint">Rest periods and the 8 h day come from the Labour Code and are always checked. These two are team rules that keep the roster humane.</p><div class="row">' +
+      '<div class="field"><label for="mw">Max shifts per week</label><input id="mw" type="number" min="3" max="6" data-cfg="limits.maxWeek" data-num="1" value="' + c.limits.maxWeek + '"' + dis + '></div>' +
+      '<div class="field"><label for="mc">Max days in a row</label><input id="mc" type="number" min="3" max="6" data-cfg="limits.maxConsec" data-num="1" value="' + c.limits.maxConsec + '"' + dis + '></div>' +
+      '<div class="field"><label for="oa">Suggested day-off requests per month</label><input id="oa" type="number" min="0" max="10" data-cfg="offAllowance" data-num="1" value="' + c.offAllowance + '"' + dis + '></div></div></div>';
+    var y = +S.ym.slice(0, 4), hols = E.holidays(y).filter(function (x) { return E.dowMon0(x.date) !== 6; });
+    h += '<div class="card"><h2>Public holidays ' + y + '</h2><p class="hint">Holidays on Sunday are skipped. Tick the days your team works. Working a holiday needs consent and gives that person another day off in the same month, so check with HR before ticking.</p><table class="plain"><thead><tr><th>Holiday</th><th>Date</th><th>Team works</th></tr></thead><tbody>' +
+      hols.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="nowrap">' + fmtLong(x.date) + '</td><td><label class="switch"><input type="checkbox" data-act="holtoggle" data-id="' + x.id + '"' + (c.openHol[x.id] ? ' checked' : '') + dis + '> <span>' + (c.openHol[x.id] ? 'Open' : 'Closed') + '</span></label></td></tr>'; }).join('') + '</tbody></table></div>';
+    var nm = S.prBase.norm;
+    h += '<div class="card"><h2>Working-time norm for ' + monthLabel(S.ym) + '</h2><p class="hint">Weekdays Monday to Friday × 8 h, minus 8 h for each public holiday that is not a Sunday (a holiday on Saturday counts too).</p><table class="plain"><tbody>' +
+      '<tr><td>Weekdays Mon–Fri</td><td class="mono">' + nm.monFri + ' × 8 h = ' + nm.monFri * 8 + ' h</td></tr>' +
+      '<tr><td>Holidays that reduce the norm</td><td>' + (nm.reducing.length ? nm.reducing.map(function (x) { return esc(x.name) + ' (' + fmtLong(x.date) + ')'; }).join(', ') : 'none') + '</td></tr>' +
+      '<tr><td><b>Norm per person</b></td><td class="mono"><b>' + nm.normH + ' h = ' + nm.T + ' shifts</b></td></tr></tbody></table></div>';
+    if (Data.isAdmin) h += '<div class="row"><button class="btn primary" data-act="savecfg"' + (S.dirty ? '' : ' disabled') + '>Save settings</button><button class="btn ghost" data-act="resetcfg"' + (S.dirty ? '' : ' disabled') + '>Undo changes</button><span class="muted small" id="cfgstate">' + (S.dirty ? 'Unsaved changes' : S.cfgSaved ? 'Saved' : 'Not saved yet') + '</span></div>';
+    return h;
+  }
+
+  /* ---- rules tab ---- */
+  function rulesTab() {
+    return '<div class="card rules"><h2>What the tool enforces</h2><p class="hint">Based on the Polish Labour Code for employees on an employment contract (umowa o pracę). It is a planning aid, not legal advice. Confirm company-specific agreements with HR.</p>' +
+      '<h3>Always checked</h3><ul>' +
+      '<li><b>Working time:</b> at most 8 h a day and on average 40 h a week (Art. 129). In a one-month settlement period each person is planned for exactly the monthly norm.</li>' +
+      '<li><b>Monthly norm:</b> 8 h × Mon–Fri days, minus 8 h per public holiday that is not a Sunday. A holiday on a Saturday lowers the norm too, so everyone ends up with one extra day off that month (Art. 130).</li>' +
+      '<li><b>Daily rest:</b> at least 11 h between two shifts (Art. 132).</li>' +
+      '<li><b>Weekly rest:</b> at least 35 h in a row every week (Art. 133). Sunday is always free, which gives about 38 h.</li>' +
+      '<li><b>No Sunday work</b> in this setup.</li>' +
+      '<li><b>Weekly cap:</b> never above 48 h a week; your own limit (default 5 shifts) is applied on top.</li></ul>' +
+      '<h3>Holidays and leave</h3><ul>' +
+      '<li>If your team works a public holiday, each person who works it is owed another day off in the same settlement period (Art. 151<sup>11</sup>). The tool plans the month at exactly the norm, so that extra day off is already built in.</li>' +
+      '<li>Leave (PTO) counts as a worked shift toward the monthly norm and is never moved.</li></ul>' +
+      '<h3>Before you publish</h3><ul><li>A schedule must cover at least one month and reach employees in writing or electronically at least 7 days before the period starts (Art. 129 § 3). The Schedule tab shows that date.</li></ul>' +
+      '<h3>How balance is decided</h3><ul>' +
+      '<li>Coverage targets first, then minimums, then who gets which shift.</li>' +
+      '<li>Day-off requests are granted unless that would push a day below the minimum. When someone must be refused, the tool spreads refusals across people.</li>' +
+      '<li>Saturdays, evenings and mornings are spread evenly, adjusted by each person’s stated preference. Long streaks, constant AM/PM switching and back-to-back Saturdays are discouraged.</li>' +
+      '<li>Generating again gives a different but equally valid roster. Pin cells you want to keep.</li></ul></div>';
+  }
+
+  /* ---------------- render ---------------- */
+  function render() {
+    var root = $('#app'); if (!root) return;
+    var gw = $('.gridwrap'), left = gw ? gw.scrollLeft : 0;
+    var body = S.tab === 'schedule' ? scheduleTab() : S.tab === 'requests' ? requestsTab() : settingsTab();
+    root.innerHTML = header() + '<div class="wrap"><main>' + banner() + body + '</main></div>';
+    var gw2 = $('.gridwrap'); if (gw2) gw2.scrollLeft = left;
+    var sb = $('#sharebox'); if (sb) { sb.focus(); sb.select(); }
+    S.pending = false;
+  }
+  function softRender() {
+    var a = document.activeElement;
+    if (a && a.closest && a.closest('#app') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { S.pending = true; return; }
+    render();
+  }
+
+  /* ---------------- menu ---------------- */
+  function openMenu(td) {
+    var mid = td.dataset.m, date = td.dataset.d, m = S.cfg.members.filter(function (x) { return x.id === mid; })[0];
+    var r = td.getBoundingClientRect(), menu = $('#menu');
+    var pinned = S.draft && S.draft.pins && S.draft.pins[mid] && S.draft.pins[mid][date];
+    menu.innerHTML = '<div class="t">' + esc(m ? m.name : '') + ' · ' + fmtLong(date) + '</div>' +
+      '<button data-act="cellset" data-v="AM" data-m="' + esc(mid) + '" data-d="' + date + '"><span class="chip AM">AM</span> Morning ' + S.cfg.shifts.AM.start + '–' + S.cfg.shifts.AM.end + '</button>' +
+      '<button data-act="cellset" data-v="PM" data-m="' + esc(mid) + '" data-d="' + date + '"><span class="chip PM">PM</span> Evening ' + S.cfg.shifts.PM.start + '–' + S.cfg.shifts.PM.end + '</button>' +
+      '<button data-act="cellset" data-v="OFF" data-m="' + esc(mid) + '" data-d="' + date + '"><span class="chip OFF">·</span> Day off</button>' +
+      (pinned ? '<button data-act="cellset" data-v="AUTO" data-m="' + esc(mid) + '" data-d="' + date + '">Unpin (let the tool decide)</button>' : '');
+    menu.hidden = false;
+    var w = 230, x = Math.min(window.innerWidth - w - 8, Math.max(8, r.left)), y = r.bottom + 4;
+    if (y + 190 > window.innerHeight) y = Math.max(8, r.top - 190);
+    menu.style.left = x + 'px'; menu.style.top = y + 'px';
+  }
+  function closeMenu() { var m = $('#menu'); if (m) m.hidden = true; }
+
+  /* ---------------- events ---------------- */
+  function updateReq(mut, noRender) {
+    if (!canEditReq()) { toast('Requests are read-only for you right now.'); return; }
+    var cur = clone(E.normReq(S.reqs[S.me]));
+    mut(cur); cur.month = S.ym; cur.mid = S.me; cur.updatedAt = new Date().toISOString();
+    S.reqs[S.me] = cur; recompute();
+    if (!noRender) render();
+    queueSave('requests/' + S.ym + '_' + S.me, cur);
+  }
+  function setPath(o, path, v) { var p = path.split('.'); for (var i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = v; }
+  function markDirty() {
+    S.dirty = true; var b = $('[data-act=savecfg]'), u = $('[data-act=resetcfg]'), s = $('#cfgstate');
+    if (b) b.disabled = false; if (u) u.disabled = false; if (s) s.textContent = 'Unsaved changes';
+  }
+
+  var actions = {
+    prev: function () { changeMonth(-1); }, next: function () { changeMonth(1); },
+    tab: function (t) { S.tab = t.dataset.t; S.menu = null; closeMenu(); render(); },
+    sub: function (t) { S.sub = t.dataset.s; render(); },
+    setsub: function (t) { S.setSub = t.dataset.s; render(); },
+    gen: function () { closeMenu(); generate(); },
+    csv: function () { downloadCsv(); },
+    copy: function () { copyText(exportRows().map(function (r) { return r.join('\t'); }).join('\n')); },
+    publish: function () { S.confirmPublish = true; render(); },
+    cancelpub: function () { S.confirmPublish = false; render(); },
+    publish2: function () {
+      var doc = { ym: S.ym, cells: clone(S.draft.cells), publishedAt: new Date().toISOString() };
+      Data.setDoc('schedules/' + S.ym, doc).then(function () { toast('Published. Team members can now see ' + monthLabel(S.ym) + '.'); }).catch(function () { toast('Could not share. Only the organizer can.'); });
+      S.pub = doc; S.confirmPublish = false; recompute(); render();
+    },
+    discard: function () { Data.delDoc('drafts/' + S.ym).catch(function () { }); S.draft = null; recompute(); render(); },
+    cell: function (t, e) { e.stopPropagation(); openMenu(t); },
+    cellset: function (t) { closeMenu(); setCell(t.dataset.m, t.dataset.d, t.dataset.v); },
+    me: function (t) { S.me = t.value; S.meChosen = true; S.importMsg = ''; try { localStorage.setItem('shiftplan:me', S.me); } catch (e) { } render(); },
+    tool: function (t) { S.tool = t.dataset.k; render(); },
+    range: function () { S.rangeMode = !S.rangeMode; S.anchor = null; render(); },
+    day: function (t, e) {
+      var date = t.dataset.d, tool = S.tool, useRange = S.rangeMode || (e && e.shiftKey);
+      if (useRange && S.anchor && S.anchor !== date) {
+        var a = S.anchor < date ? S.anchor : date, b = S.anchor < date ? date : S.anchor;
+        var dates = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.open && d.date >= a && d.date <= b; }).map(function (d) { return d.date; });
+        S.anchor = null;
+        updateReq(function (rq) { dates.forEach(function (dt) { if (tool === 'CLR') delete rq.days[dt]; else rq.days[dt] = tool; }); });
+        return;
+      }
+      S.anchor = date;
+      if (S.rangeMode) { render(); return; }
+      updateReq(function (rq) {
+        if (tool === 'CLR' || rq.days[date] === tool) delete rq.days[date]; else rq.days[date] = tool;
+      });
+    },
+    shiftpref: function (t) { updateReq(function (rq) { rq.shiftPref = +t.dataset.v; }); },
+    satpref: function (t) { updateReq(function (rq) { rq.satPref = +t.dataset.v; }); },
+    wkoff: function (t) { var v = +t.dataset.v; updateReq(function (rq) { var i = rq.wkOff.indexOf(v); if (i >= 0) rq.wkOff.splice(i, 1); else rq.wkOff.push(v); }); },
+    deadline: function (t) { if (!Data.isAdmin) return; S.meta = Object.assign({}, S.meta || {}, { deadline: t.value }); Data.setDoc('monthmeta/' + S.ym, S.meta).catch(function () { toast('Could not save the deadline.'); }); },
+    closereq: function () { S.meta = Object.assign({}, S.meta || {}, { requestsClosed: !(S.meta && S.meta.requestsClosed) }); Data.setDoc('monthmeta/' + S.ym, S.meta).catch(function () { toast('Could not save.'); }); render(); },
+    addmember: function () {
+      var c = S.cfgEdit, n = c.members.length + 1, id = 'm' + n; while (c.members.some(function (m) { return m.id === id; })) { n++; id = 'm' + n; }
+      c.members.push({ id: id, name: 'Teammate ' + (c.members.length + 1) }); markDirty(); render();
+    },
+    delmember: function (t) { S.cfgEdit.members.splice(+t.dataset.i, 1); markDirty(); render(); },
+    holtoggle: function (t) { S.cfgEdit.openHol[t.dataset.id] = t.checked; markDirty(); var s = t.parentNode.querySelector('span'); if (s) s.textContent = t.checked ? 'Open' : 'Closed'; },
+    savecfg: function () {
+      var c = clone(S.cfgEdit); c.v = 1;
+      c.members.forEach(function (m) { m.name = (m.name || '').trim() || 'Unnamed'; });
+      Data.setDoc('config/main', c).then(function () { S.dirty = false; S.cfgSaved = true; S.cfg = mergeCfg(c); S.cfgEdit = clone(S.cfg); recompute(); render(); toast('Settings saved'); })
+        .catch(function () { toast('Could not save. Only the organizer can change settings.'); });
+    },
+    resetcfg: function () { S.dirty = false; S.cfgEdit = clone(S.cfg); render(); },
+    closebox: function () { S.shareBox = null; render(); },
+    imptext: function () { },
+    role: function (t) {
+      Data.setRole(t.dataset.r); S.menu = null; S.importMsg = '';
+      if (t.dataset.r === 'organizer') { S.shown = null; } recompute(); render(); subscribeMonth();
+      toast(t.dataset.r === 'organizer' ? 'This device is now in organizer mode.' : 'This device is now in team member mode.');
+    },
+    teamlink: function () { pack({ t: 'team', cfg: S.cfg }).then(function (c) { copyText(baseUrl() + '#t=' + c, 'Team link copied. Paste it in your WhatsApp group.'); }); },
+    slink: function () {
+      if (!S.shown) return;
+      pack({ t: 'sched', ym: S.ym, cfg: S.cfg, cells: S.shown.cells }).then(function (c) { copyText(baseUrl() + '#s=' + c, 'Schedule link copied. Paste it in your WhatsApp group.'); });
+    },
+    wtxt: function () { if (S.shown && S.pr) copyText(scheduleText(), 'Schedule copied. Paste it into WhatsApp.'); },
+    reqcode: function () { requestMessage().then(function (txt) { copyText(txt, 'Copied. Paste it into the team WhatsApp chat.'); }); },
+    importreq: function () {
+      var box = $('#impbox'), text = box ? box.value : S.impText;
+      importRequests(text).then(function (r) {
+        if (!r.found) { toast('No requests found in that text. Paste the full messages, including the SHIFTPLAN line.'); return; }
+        if (r.ok.length) S.impText = '';
+        render();
+        toast('Imported ' + r.ok.length + (r.ok.length === 1 ? ' request' : ' requests') + (r.ok.length ? ' (' + r.ok.join(', ') + ')' : '') + (r.bad ? ', ' + r.bad + ' could not be read' : '') + (r.other.length ? '. Some were for ' + r.other.map(monthLabel).join(', ') + ': switch month to see them.' : ''));
+      });
+    }
+  };
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act]');
+    if (!t) { if (!e.target.closest('#menu')) closeMenu(); return; }
+    var a = t.dataset.act;
+    if (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+    if (a !== 'cell' && !t.closest('#menu')) closeMenu();
+    if (actions[a]) actions[a](t, e);
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.act === 'me') return actions.me(t);
+    if (t.dataset && t.dataset.act === 'deadline') return actions.deadline(t);
+    if (t.dataset && t.dataset.act === 'holtoggle') return actions.holtoggle(t);
+    if (t.dataset && t.dataset.cfg && S.cfgEdit) {
+      if (t.dataset.time) {
+        var mm = /^(\d{1,2}):(\d{2})$/.exec(t.value.trim());
+        if (!mm || +mm[1] > 23 || +mm[2] > 59) { toast('Enter the time as HH:MM, for example 09:00.'); render(); return; }
+        t.value = E.pad(+mm[1]) + ':' + mm[2];
+      }
+      var v = t.dataset.num ? Math.max(0, parseFloat(t.value) || 0) : t.value;
+      setPath(S.cfgEdit, t.dataset.cfg, v); markDirty();
+      if (t.dataset.cfg.indexOf('shifts.') === 0) render();
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.member !== undefined && S.cfgEdit) { S.cfgEdit.members[+t.dataset.member].name = t.value; markDirty(); }
+    else if (t.dataset && t.dataset.act === 'imptext') S.impText = t.value;
+    else if (t.dataset && t.dataset.act === 'note') updateReq(function (rq) { rq.note = t.value; }, true);
+  });
+  document.addEventListener('focusout', function () { if (S.pending) setTimeout(function () { var a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); }, 60); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+  window.addEventListener('hashchange', function () { if (/^#[ts]=/.test(location.hash || '')) location.reload(); });
+
+  /* ---------------- start ---------------- */
+  recompute(); render();
+  Data.init().then(function () { return importFromHash().catch(function () { toast('That link could not be read.'); }); }).then(function () {
+    recompute(); render(); subscribeConfig(); subscribeMonth();
+  });
+})();
+
+</script>
+</body>
+</html>
