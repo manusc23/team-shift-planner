@@ -132,7 +132,9 @@ table.grid { border-collapse: separate; border-spacing: 0; width: max-content; m
 .c.s-AM { background: var(--am-bg); color: var(--am); }
 .c.s-PM { background: var(--pm-bg); color: var(--pm); }
 .c.s-PTO { background: var(--pto-bg); color: var(--pto); font-size: 11px; }
-.c.s-OFF { color: var(--muted); font-weight: 400; opacity: .55; }
+.c.s-OFF { color: var(--muted); }
+.grid td.c.s-OFF { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; opacity: .7; }
+.offtxt { font-size: 10.5px; letter-spacing: .05em; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); }
 .c.denied { box-shadow: inset 0 0 0 2px var(--bad); }
 .c.wantoff::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--pto-solid); }
 .c.pinned::before { content: ''; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; border-radius: 2px; background: var(--ink); opacity: .6; }
@@ -261,7 +263,7 @@ details.more > summary::-webkit-details-marker { display: none; }
 .cal.mine .day.s-AM { background: var(--am-bg); border-color: transparent; }
 .cal.mine .day.s-PM { background: var(--pm-bg); border-color: transparent; }
 .cal.mine .day.s-PTO { background: var(--pto-bg); border-color: transparent; }
-.cal.mine .day .off { color: var(--muted); font-size: 12.5px; }
+.cal.mine .day .off { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .05em; }
 .cal.mine .day.past { opacity: .55; }
 .cal.mine .day.today { opacity: 1; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -1445,7 +1447,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       if (!d.open) { cal += '<div class="day closed"><span class="n">' + dayNum(d.date) + '</span><small>' + (d.hol ? esc(d.hol.name) : 'Sunday') + '</small></div>'; return; }
       var s = st[p][d.i], nm = E.NAME[s];
       cal += '<div class="day s-' + nm + (d.hol ? ' hol' : '') + (d.date === TODAY ? ' today' : '') + (d.date < TODAY ? ' past' : '') + '"><span class="n">' + dayNum(d.date) + '</span>' +
-        (s === 0 ? '<span class="off">off</span>' : '<span class="chip ' + nm + '">' + nm + '</span>') + '</div>';
+        (s === 0 ? '<span class="off">OFF</span>' : '<span class="chip ' + nm + '">' + nm + '</span>') + '</div>';
     });
     return '<div class="cal mine">' + cal + '</div>';
   }
@@ -1526,7 +1528,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         var ed = edit && s !== 3 && !m.civil; if (ed) cls += ' edit';
         if (pr.offReq[p][d.i]) cls += s === 1 || s === 2 ? ' denied' : ' wantoff';
         if (pins[d.date] && Data.isAdmin) cls += ' pinned';
-        h += '<td class="' + cls + '" ' + (ed ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date)) + '">' + (s === 0 ? '·' : nm) + '</td>';
+        h += '<td class="' + cls + '" ' + (ed ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date)) + '">' + nm + '</td>';
       });
       var bad = !m.civil && pp.credit !== pp.T;
       h += '<td class="stat' + (bad ? ' bad' : '') + '">' + (m.civil ? pp.credit : pp.credit + '/' + pp.T) + '</td><td class="stat' + (bad ? ' bad' : '') + '">' + pp.hours + '</td><td class="stat">' + Math.round(pp.pmShare * 100) + '</td><td class="stat">' + pp.sat + '</td></tr>';
@@ -1545,7 +1547,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     return h + '</tfoot></table></div>';
   }
   function legend() {
-    return '<div class="legend"><span><span class="chip AM">AM</span> ' + S.cfg.shifts.AM.start + '–' + S.cfg.shifts.AM.end + '</span><span><span class="chip PM">PM</span> ' + S.cfg.shifts.PM.start + '–' + S.cfg.shifts.PM.end + '</span><span><span class="chip PTO">PTO</span> leave</span><span>· day off</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pto-solid)"></span> requested off, granted</span><span><span style="display:inline-block;width:14px;height:14px;box-shadow:inset 0 0 0 2px var(--bad)"></span> requested off, not possible</span></div>';
+    return '<div class="legend"><span><span class="chip AM">AM</span> ' + S.cfg.shifts.AM.start + '–' + S.cfg.shifts.AM.end + '</span><span><span class="chip PM">PM</span> ' + S.cfg.shifts.PM.start + '–' + S.cfg.shifts.PM.end + '</span><span><span class="chip PTO">PTO</span> leave</span><span><b class="offtxt">OFF</b> day off</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pto-solid)"></span> requested off, granted</span><span><span style="display:inline-block;width:14px;height:14px;box-shadow:inset 0 0 0 2px var(--bad)"></span> requested off, not possible</span></div>';
   }
   function issuesCard(an) {
     var groups = [['legal', 'Labour Code', ['legal']], ['coverage', 'Coverage', ['coverage']], ['request', 'Requests', ['request']], ['fairness', 'Fairness', ['fairness']]];
