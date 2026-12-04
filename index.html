@@ -919,7 +919,9 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 (function () {
   'use strict';
   var E = window.Engine;
-  var API = 'https://shiftplan-api.manusc23.workers.dev';
+  var API = 'https://shiftplan.e-corp-labs.com,https://shiftplan-api.manusc23.workers.dev';
+  var API_LIST = API ? API.split(',') : [], apiIdx = 0;
+  try { apiIdx = Math.max(0, parseInt(localStorage.getItem('shiftplan:api'), 10) || 0); } catch (e) {}
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var DOWL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -958,15 +960,17 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     setCode: function (c) { try { if (c) localStorage.setItem('shiftplan:code', c); else localStorage.removeItem('shiftplan:code'); } catch (e) { } this.code = c || ''; this.ver = null; this.ymSynced = null; },
     api: function (route, opts) {
       opts = opts || {};
-      var code = opts.code || this.code, post = opts.method === 'POST', url = API + route, init = { cache: 'no-store' };
+      var code = opts.code || this.code, post = opts.method === 'POST', url = route, init = { cache: 'no-store' };
       if (post) { init.method = 'POST'; init.headers = { 'content-type': 'text/plain' }; init.body = JSON.stringify(Object.assign({ c: code }, opts.body || {})); }
       else url += (route.indexOf('?') >= 0 ? '&' : '?') + 'c=' + encodeURIComponent(code);
       var self = this, tries = 0;
       function once() {
         var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, to = ctl && setTimeout(function () { ctl.abort(); }, 15000);
         if (ctl) init.signal = ctl.signal;
-        return fetch(url, init).then(function (r) {
+        var used = apiIdx % API_LIST.length;
+        return fetch(API_LIST[used] + url, init).then(function (r) {
           clearTimeout(to);
+          try { if (localStorage.getItem('shiftplan:api') !== String(used)) localStorage.setItem('shiftplan:api', String(used)); } catch (e) {}
           return r.json().catch(function () { return {}; }).then(function (j) {
             if (!r.ok) { var e = new Error(j.error || 'http_' + r.status); e.code = j.error || ('http_' + r.status); throw e; }
             return j;
@@ -975,7 +979,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       }
       function run() {
         return once().then(function (j) { self.lastErr = ''; return j; }, function (e) {
-          if ((e.code === 'network' || /^http_5/.test(e.code)) && tries < 2) { tries++; return new Promise(function (res) { setTimeout(res, 800 * tries); }).then(run); }
+          if ((e.code === 'network' || /^http_5/.test(e.code)) && tries < (API_LIST.length > 1 ? 3 : 2)) { tries++; if (e.code === 'network' && API_LIST.length > 1) apiIdx = (apiIdx + 1) % API_LIST.length; return new Promise(function (res) { setTimeout(res, 800 * tries); }).then(run); }
           self.lastErr = e.code; throw e;
         });
       }
