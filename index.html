@@ -948,6 +948,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 
   /* ---------------- storage layer (shared db when available, browser fallback) ---------------- */
   var mem = {}, watchers = {};
+  function errNote() { var c = Data.lastErr; if (!c) return ''; return ' (' + (c === 'network' ? 'no response from the network' : /^http_5/.test(c) ? 'server error' : c) + ')'; }
   var Data = {
     mode: 'local', db: null, user: null, isAdmin: true, canWrite: true,
     getRole: function () { try { return localStorage.getItem('shiftplan:role') || 'organizer'; } catch (e) { return 'organizer'; } },
@@ -960,12 +961,25 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       var code = opts.code || this.code, post = opts.method === 'POST', url = API + route, init = { cache: 'no-store' };
       if (post) { init.method = 'POST'; init.headers = { 'content-type': 'text/plain' }; init.body = JSON.stringify(Object.assign({ c: code }, opts.body || {})); }
       else url += (route.indexOf('?') >= 0 ? '&' : '?') + 'c=' + encodeURIComponent(code);
-      return fetch(url, init).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok) { var e = new Error(j.error || 'http_' + r.status); e.code = j.error || ('http_' + r.status); throw e; }
-          return j;
+      var self = this, tries = 0;
+      function once() {
+        var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, to = ctl && setTimeout(function () { ctl.abort(); }, 15000);
+        if (ctl) init.signal = ctl.signal;
+        return fetch(url, init).then(function (r) {
+          clearTimeout(to);
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok) { var e = new Error(j.error || 'http_' + r.status); e.code = j.error || ('http_' + r.status); throw e; }
+            return j;
+          });
+        }, function () { clearTimeout(to); var e = new Error('network'); e.code = 'network'; throw e; });
+      }
+      function run() {
+        return once().then(function (j) { self.lastErr = ''; return j; }, function (e) {
+          if ((e.code === 'network' || /^http_5/.test(e.code)) && tries < 2) { tries++; return new Promise(function (res) { setTimeout(res, 800 * tries); }).then(run); }
+          self.lastErr = e.code; throw e;
         });
-      });
+      }
+      return run();
     },
     pendingNow: function (path) { return !!(pendingSave[path] || this.inflight[path]); },
     setOffline: function (v) { if (this.offline !== v) { this.offline = v; softRender(); } },
@@ -1333,7 +1347,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (L.stage === 'created') {
       h += '<h2>Team created</h2><p class="hint">Send the invitation to your colleagues on WhatsApp. They open the link, pick their name and fill in their requests from their own phone. Keep the code: it is the only way into the team.</p><div class="notice info mono" style="font-size:16px;letter-spacing:.05em">' + esc(fmtCode(L.code)) + '</div><div class="row"><button class="btn primary" data-act="copyinvite">Copy invitation</button><button class="btn" data-act="logincontinue">Open the planner</button></div>';
     } else if (L.stage === 'offline') {
-      h += '<h2>Cannot reach the server</h2><p class="hint">Check your connection and try again.</p><div class="row"><button class="btn primary" data-act="retrylogin">Try again</button></div>';
+      h += '<h2>Cannot reach the server</h2><p class="hint">Check your connection and try again' + errNote() + '.</p><div class="row"><button class="btn primary" data-act="retrylogin">Try again</button></div>';
     } else {
       h += '<p class="hint">Enter the team code you received from your organizer.</p><div class="field"><label for="tc">Team code</label><input id="tc" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" data-act="logininput" value="' + esc(L.input) + '"></div>' +
         (L.msg ? '<div class="notice bad">' + esc(L.msg) + '</div>' : '') +
@@ -1348,7 +1362,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (m) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
       var c = normCode(m[1]);
-      try { await Data.api('/api/join', { code: c }); Data.setCode(c); Data.setRole('member'); } catch (e) { msg = e && e.code === 'unknown_team' ? 'That invitation is not valid.' : 'Cannot reach the server. Try again.'; }
+      try { await Data.api('/api/join', { code: c }); Data.setCode(c); Data.setRole('member'); } catch (e) { msg = e && e.code === 'unknown_team' ? 'That invitation is not valid.' : ('Cannot reach the server' + errNote() + '. Try again.'); }
     }
     for (;;) {
       if (!Data.code) { await loginScreen(msg); msg = ''; }
@@ -1391,7 +1405,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var out = '';
     if (!S.cfgSaved && S.loaded && !(Data.mode !== 'live' && !Data.isAdmin)) out += '<div class="notice info">Team settings have not been saved yet, so the page shows placeholder names. ' + (Data.isAdmin ? 'Open Settings, enter your names and save.' : 'Ask the organizer to finish Settings.') + '</div>';
     if (S.slow && !S.loaded) out += '<div class="notice bad">The shared data cannot be reached yet. What you see may be out of date.</div>';
-    if (Data.mode === 'cloud' && Data.offline) out += '<div class="notice bad">Cannot reach the server right now. Changes may not be saved yet; the page keeps trying.</div>';
+    if (Data.mode === 'cloud' && Data.offline) out += '<div class="notice bad">Cannot reach the server right now' + errNote() + '. Changes may not be saved yet; the page keeps trying.</div>';
     if (S.importMsg) out += '<div class="notice info">' + esc(S.importMsg) + '</div>';
     if (Data.mode !== 'live' && !Data.isAdmin && !S.meChosen && S.tab === 'requests') out += '<div class="notice bad">Choose your name in "Requests for" before you start, so your requests go out under the right name.</div>';
     if (S.shareBox) out += '<div class="card"><h2>Copy this text</h2><p class="hint">Automatic copy was blocked. Select everything below, copy it and paste it into WhatsApp.</p><textarea id="sharebox" readonly rows="6">' + esc(S.shareBox.text) + '</textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="closebox">Close</button></div></div>';
@@ -1874,7 +1888,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       if (c.length < 8) { L.msg = 'Enter the full team code.'; render(); return; }
       L.busy = true; L.msg = ''; render();
       Data.api('/api/join', { code: c }).then(function () { Data.setCode(c); Data.setRole('member'); L.resolve(); },
-        function (e) { L.busy = false; L.msg = e && e.code === 'unknown_team' ? 'No team found with that code. Check it and try again.' : 'Cannot reach the server. Try again.'; render(); });
+        function (e) { L.busy = false; L.msg = e && e.code === 'unknown_team' ? 'No team found with that code. Check it and try again.' : ('Cannot reach the server' + errNote() + '. Try again.'); render(); });
     },
     createteam: function () {
       var L = S.login; if (!L || L.busy) return;
@@ -1883,7 +1897,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       if (c.length < 8) { L.msg = 'A custom code needs at least 8 letters or numbers.'; render(); return; }
       L.busy = true; L.msg = ''; render();
       Data.api('/api/create', { method: 'POST', code: c }).then(function () { Data.setCode(c); Data.setRole('organizer'); S.login = { stage: 'created', code: c, resolve: L.resolve }; render(); },
-        function (e) { L.busy = false; L.msg = e && e.code === 'exists' ? 'That code is already taken. Leave it empty for a new one, or choose another.' : 'Cannot reach the server. Try again.'; render(); });
+        function (e) { L.busy = false; L.msg = e && e.code === 'exists' ? 'That code is already taken. Leave it empty for a new one, or choose another.' : ('Cannot reach the server' + errNote() + '. Try again.'); render(); });
     },
     copyinvite: function () { if (S.login) copyText(inviteText(S.login.code), 'Invitation copied. Paste it in your WhatsApp group.'); },
     logincontinue: function () { if (S.login && S.login.resolve) S.login.resolve(); },
