@@ -390,6 +390,12 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 .tag { font-size: 10.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 6px; vertical-align: 1px; }
 .members .row { align-items: center; }
 
+/* civil hours */
+.hh{display:block;font-size:.68rem;font-weight:700;line-height:1;margin-top:2px;opacity:.8}
+.grid td.c i.hh{display:inline;font-style:normal;font-size:.58rem;margin-left:1px;opacity:.75}
+.hpick{margin:4px 0 12px}
+.hpick .seg button{min-width:48px}
+
 </style>
 </head>
 <body>
@@ -463,7 +469,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         hol: { iAM: 2, mAM: 1, iPM: 2, mPM: 1 }
       },
       dropFirst: 'PM',
-      limits: { maxWeek: 5, maxConsec: 5, restH: 11 },
+      limits: { maxWeek: 5, maxConsec: 5, restH: 11, maxSat: 0 },
       openHol: { newyear: true, dec24: true, dec25: true },
       offAllowance: 4
     };
@@ -472,6 +478,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     r = r || {};
     return {
       days: r.days || {},
+      hours: r.hours || {},
       shiftPref: typeof r.shiftPref === 'number' ? r.shiftPref : 0,
       satPref: typeof r.satPref === 'number' ? r.satPref : 0,
       wkOff: r.wkOff || [],
@@ -622,6 +629,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       prevS = s;
     }
     cost += 3000 * Math.abs(W + pto - pr.T);
+    if (lim.maxSat > 0 && sat > lim.maxSat) cost += 800 * (sat - lim.maxSat);
     for (var k = 0; k < nW; k++) {
       if (wkCap[k] > lim.maxWeek) cost += 700 * (wkCap[k] - lim.maxWeek);
       if (pr.wkOpen[k] > 0) { var dv = wkCred[k] - pr.wkTarget[k]; cost += 12 * dv * dv; }
@@ -823,7 +831,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var P = pr.P, N = pr.N, i, p;
     var satTotals = [];
     for (p = 0; p < P; p++) {
-      var row = st[p], mem = cfg.members[p], civil = !!pr.civil[p], W = 0, PM = 0, sat = 0, pto = 0, run = 0, maxRun = 0;
+      var row = st[p], mem = cfg.members[p], civil = !!pr.civil[p], W = 0, PM = 0, sat = 0, pto = 0, run = 0, maxRun = 0, cH = 0;
       var wkCap = new Int16Array(pr.nW), offDenied = [], unmet = [], hol = [];
       var intervals = []; // [startMin, endMin] absolute from grid start
       for (i = 0; i < N; i++) {
@@ -833,6 +841,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
           intervals.push([i * 1440 + pr.startH[s] * 60, i * 1440 + pr.endH[s] * 60, i, s]);
           if (d.inMonth) {
             W++; if (s === 2) PM++; if (d.sat) sat++;
+            if (civil) { var ch = pr.reqs[p].hours[d.date]; cH += ch > 0 ? ch : pr.norm.shiftH; }
             if (pr.offReq[p][i]) offDenied.push(d.date);
             var w = pr.wish[p][i];
             if (w === 1) unmet.push(fmtD(d.date) + ': wanted off');
@@ -876,7 +885,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       offDenied.forEach(function (dt) { issues.push({ sev: 'info', cat: 'request', p: p, date: dt, msg: mem.name + ': day-off request on ' + fmtD(dt) + ' could not be granted.' }); });
       if (unmet.length) issues.push({ sev: 'info', cat: 'request', p: p, msg: mem.name + ': ' + unmet.length + ' wish(es) not met: ' + unmet.join('; ') + '.' });
       if (!civil) satTotals.push(sat);
-      people.push({ id: mem.id, name: mem.name, worked: W, pto: pto, credit: credit, T: civil ? null : pr.T, civil: civil, hours: credit * pr.norm.shiftH,
+      if (!civil && lim.maxSat > 0 && sat > lim.maxSat) issues.push({ sev: 'warn', cat: 'legal', p: p, msg: mem.name + ': ' + sat + ' Saturdays (your limit is ' + lim.maxSat + ').' });
+      people.push({ id: mem.id, name: mem.name, worked: W, pto: pto, credit: credit, T: civil ? null : pr.T, civil: civil, hours: civil ? cH : credit * pr.norm.shiftH,
         pm: PM, pmShare: W ? PM / W : 0, sat: sat, maxRun: maxRun, offDenied: offDenied.length, unmet: unmet.length, holWork: hol.length });
     }
     // coverage
@@ -1225,6 +1235,22 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     recompute(); render(); queueSave('drafts/' + S.ym, d);
   }
 
+
+  /* civil contracts: hours per day */
+  var CIV_HRS = [4, 5, 6, 7, 8];
+  function civH(p, date) {
+    var m = S.cfg.members[p]; if (!m || !m.civil) return 0;
+    var rq = S.pr && S.pr.reqs[p], h = rq && rq.hours ? rq.hours[date] : 0;
+    return h > 0 ? h : S.pr.norm.shiftH;
+  }
+  function fmtT(x) { var h = Math.floor(x + 1e-9), mi = Math.round((x - h) * 60); return E.pad(h) + ':' + E.pad(mi); }
+  function hmNum(s) { var q = s.split(':'); return (+q[0]) + (+q[1]) / 60; }
+  function shiftSpan(nm, hrs) { // civil short days: morning starts on time, evening ends on time
+    var sh = S.cfg.shifts[nm];
+    if (!hrs || hrs >= S.pr.norm.shiftH) return sh.start + '–' + sh.end;
+    return nm === 'AM' ? sh.start + '–' + fmtT(hmNum(sh.start) + hrs) : fmtT(hmNum(sh.end) - hrs) + '–' + sh.end;
+  }
+
   /* ---------------- export ---------------- */
   function exportRows() {
     var pr = S.pr, st = S.st, cfg = S.cfg, sh = cfg.shifts;
@@ -1234,7 +1260,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       rows.push([m.name].concat(cols.map(function (d) {
         if (!d.open) return d.dow === 6 ? '' : (d.hol ? 'Holiday' : '');
         var s = st[p][d.i];
-        return s === 1 ? sh.AM.start + '-' + sh.AM.end : s === 2 ? sh.PM.start + '-' + sh.PM.end : s === 3 ? 'PTO' : 'OFF';
+        return s === 1 ? shiftSpan('AM', civH(p, d.date)).replace('–', '-') : s === 2 ? shiftSpan('PM', civH(p, d.date)).replace('–', '-') : s === 3 ? 'PTO' : 'OFF';
       })));
     });
     return rows;
@@ -1282,12 +1308,14 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
   async function requestMessage() {
     var rq = E.normReq(S.reqs[S.me]), m = S.cfg.members.filter(function (x) { return x.id === S.me; })[0] || { name: S.me };
-    var days = {}; Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0) days[k] = rq.days[k]; });
-    var code = await pack({ t: 'req', ym: S.ym, mid: S.me, name: m.name, rq: { days: days, shiftPref: rq.shiftPref, satPref: rq.satPref, wkOff: rq.wkOff, note: rq.note } });
+    var days = {}, hrsOut = {}; Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0) { days[k] = rq.days[k]; if (rq.hours[k] > 0) hrsOut[k] = rq.hours[k]; } });
+    var code = await pack({ t: 'req', ym: S.ym, mid: S.me, name: m.name, rq: { days: days, hours: hrsOut, shiftPref: rq.shiftPref, satPref: rq.satPref, wkOff: rq.wkOff, note: rq.note } });
     var sp = SHIFT_PREF.filter(function (x) { return x[0] === rq.shiftPref; })[0], sat = SAT_PREF.filter(function (x) { return x[0] === rq.satPref; })[0];
     var L = ['Shift requests · ' + m.name + ' · ' + monthLabel(S.ym)];
     var parts = [['PTO', 'PTO'], ['OFF', 'OFF'], ['PAM', 'Morning wish'], ['PPM', 'Evening wish'], ['CAM', 'Works mornings'], ['CPM', 'Works evenings'], ['CANY', 'Works (either shift)']].map(function (x) { var d = listDays({ days: days }, x[0]); return d ? x[1] + ': ' + d : ''; }).filter(Boolean);
     L.push(parts.length ? parts.join(' · ') : 'No day-specific requests');
+    var hg = {}; Object.keys(rq.hours).forEach(function (k) { if (k.indexOf(S.ym) === 0 && days[k] && rq.hours[k] > 0 && rq.hours[k] < 8) (hg[rq.hours[k]] = hg[rq.hours[k]] || []).push(+k.slice(8)); });
+    Object.keys(hg).sort().forEach(function (h) { L.push('Short days: ' + h + ' h on ' + hg[h].sort(function (x, y) { return x - y; }).join(', ')); });
     L.push('Prefers: ' + sp[1].toLowerCase() + ' · Saturdays: ' + sat[1].toLowerCase() + (rq.wkOff.length ? ' · Rather off: ' + rq.wkOff.map(function (i) { return DOW[i]; }).join(', ') : ''));
     if (rq.note) L.push('Note: ' + rq.note);
     L.push('SHIFTPLAN ' + code);
@@ -1304,7 +1332,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       if (!m) { bad++; continue; }
       var rq = E.normReq(o.rq), days = {};
       Object.keys(rq.days).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && VALID[rq.days[k]] && k.indexOf(o.ym) === 0) days[k] = rq.days[k]; });
-      var doc = { month: o.ym, mid: m.id, days: days, shiftPref: Math.max(-2, Math.min(2, rq.shiftPref | 0)), satPref: Math.max(-1, Math.min(1, rq.satPref | 0)),
+      var hrs = {}; Object.keys(days).forEach(function (k) { var hv = +(rq.hours || {})[k]; if (hv >= 1 && hv <= 12 && /^C/.test(days[k])) hrs[k] = hv; });
+      var doc = { month: o.ym, mid: m.id, days: days, hours: hrs, shiftPref: Math.max(-2, Math.min(2, rq.shiftPref | 0)), satPref: Math.max(-1, Math.min(1, rq.satPref | 0)),
         wkOff: (rq.wkOff || []).filter(function (x) { return x >= 0 && x <= 5; }), note: String(rq.note || '').slice(0, 500), updatedAt: new Date().toISOString() };
       await Data.setDoc('requests/' + o.ym + '_' + m.id, doc);
       ok.push(m.name); if (o.ym !== S.ym) other[o.ym] = 1;
@@ -1417,6 +1446,18 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
 
   /* ---- schedule tab ---- */
+
+  function civTotal(rq) {
+    var t = 0, full = S.pr ? S.pr.norm.shiftH : 8;
+    Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0 && /^C/.test(rq.days[k])) t += rq.hours[k] > 0 ? rq.hours[k] : full; });
+    return Math.round(t * 10) / 10;
+  }
+  function hoursPicker() {
+    var cur = S.civHrs || 8;
+    return '<div class="field hpick"><span class="lab">Hours per day</span><div class="seg wrap">' + CIV_HRS.map(function (n) {
+      return '<button data-act="civhrs" data-v="' + n + '" aria-pressed="' + (cur === n) + '">' + n + ' h</button>';
+    }).join('') + '</div><span class="muted small">Morning shifts start on time and end earlier; evening shifts start later and end on time.</span></div>';
+  }
   function isCivilId(id) { var m = S.cfg.members.filter(function (x) { return x.id === id; })[0]; return !!(m && m.civil); }
   function curTool(civil) {
     var info = TOOLS.filter(function (x) { return x.k === S.tool; })[0];
@@ -1449,7 +1490,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var h;
     if (first) {
       var nm = E.NAME[st[p][first.i]];
-      h = '<div class="hero s-' + nm + '"><div class="k">' + esc(k) + '</div><div class="big">' + (first.date === TODAY ? 'Today' : fmtLong(first.date)) + '</div><div class="t">' + (nm === 'AM' ? 'Morning' : 'Evening') + ' · ' + sh[nm].start + '–' + sh[nm].end + '</div>' +
+      h = '<div class="hero s-' + nm + '"><div class="k">' + esc(k) + '</div><div class="big">' + (first.date === TODAY ? 'Today' : fmtLong(first.date)) + '</div><div class="t">' + (nm === 'AM' ? 'Morning' : 'Evening') + ' · ' + shiftSpan(nm, civH(p, first.date)) + (civH(p, first.date) && civH(p, first.date) < pr.norm.shiftH ? ' · ' + civH(p, first.date) + ' h' : '') + '</div>' +
         (then ? '<div class="then">Then ' + fmtLong(then.date) + ' · ' + (E.NAME[st[p][then.i]] === 'AM' ? 'Morning' : 'Evening') + '</div>' : '');
     } else {
       h = '<div class="hero none"><div class="k">' + esc(m.name) + '</div><div class="big">No more shifts in ' + monthLabel(S.ym) + '</div>';
@@ -1465,7 +1506,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       if (!d.open) { cal += '<div class="day closed"><span class="n">' + dayNum(d.date) + '</span><small>' + (d.hol ? esc(d.hol.name) : 'Sunday') + '</small></div>'; return; }
       var s = st[p][d.i], nm = E.NAME[s];
       cal += '<div class="day s-' + nm + (d.hol ? ' hol' : '') + (d.date === TODAY ? ' today' : '') + (d.date < TODAY ? ' past' : '') + '"><span class="n">' + dayNum(d.date) + '</span>' +
-        (s === 0 ? '<span class="off">OFF</span>' : '<span class="chip ' + nm + '">' + nm + '</span>') + '</div>';
+        (s === 0 ? '<span class="off">OFF</span>' : '<span class="chip ' + nm + '">' + nm + '</span>' + (civH(p, d.date) && civH(p, d.date) < pr.norm.shiftH ? '<small class="hh">' + civH(p, d.date) + ' h</small>' : '')) + '</div>';
     });
     return '<div class="cal mine">' + cal + '</div>';
   }
@@ -1546,7 +1587,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         var ed = edit && s !== 3 && !m.civil; if (ed) cls += ' edit';
         if (pr.offReq[p][d.i]) cls += s === 1 || s === 2 ? ' denied' : ' wantoff';
         if (pins[d.date] && Data.isAdmin) cls += ' pinned';
-        h += '<td class="' + cls + '" ' + (ed ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date)) + '">' + nm + '</td>';
+        h += '<td class="' + cls + '" ' + (ed ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date) + (m.civil && (s === 1 || s === 2) ? ' · ' + shiftSpan(nm, civH(p, d.date)) + ' (' + civH(p, d.date) + ' h)' : '')) + '">' + nm + (m.civil && (s === 1 || s === 2) && civH(p, d.date) < pr.norm.shiftH ? '<i class="hh">' + civH(p, d.date) + '</i>' : '') + '</td>';
       });
       var bad = !m.civil && pp.credit !== pp.T;
       h += '<td class="stat' + (bad ? ' bad' : '') + '">' + (m.civil ? pp.credit : pp.credit + '/' + pp.T) + '</td><td class="stat' + (bad ? ' bad' : '') + '">' + pp.hours + '</td><td class="stat">' + Math.round(pp.pmShare * 100) + '</td><td class="stat">' + pp.sat + '</td></tr>';
@@ -1616,11 +1657,11 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       var v = rq.days[d.date];
       if (!d.open) { cal += '<div class="day closed"><span class="n">' + dayNum(d.date) + '</span><small>' + (d.hol ? esc(d.hol.name) : 'Sunday') + '</small></div>'; return; }
       var t = TOOLS.filter(function (x) { return x.k === v; })[0];
-      cal += '<button class="day' + (v ? ' on-' + v : '') + (d.hol ? ' hol' : '') + (S.rangeMode && S.anchor === d.date ? ' anchor' : '') + (d.date === TODAY ? ' today' : '') + '" data-act="day" data-d="' + d.date + '"' + (can ? '' : ' disabled') + '><span class="n">' + dayNum(d.date) + '</span>' + (d.hol ? '<small class="muted">' + esc(d.hol.name) + '</small>' : '') + (t ? '<span class="chip ' + t.chip + '">' + t.short + '</span>' : '') + '</button>';
+      cal += '<button class="day' + (v ? ' on-' + v : '') + (d.hol ? ' hol' : '') + (S.rangeMode && S.anchor === d.date ? ' anchor' : '') + (d.date === TODAY ? ' today' : '') + '" data-act="day" data-d="' + d.date + '"' + (can ? '' : ' disabled') + '><span class="n">' + dayNum(d.date) + '</span>' + (d.hol ? '<small class="muted">' + esc(d.hol.name) + '</small>' : '') + (t ? '<span class="chip ' + t.chip + '">' + t.short + '</span>' : '') + (t && /^C/.test(v) && rq.hours[d.date] > 0 && rq.hours[d.date] < 8 ? '<small class="hh">' + rq.hours[d.date] + ' h</small>' : '') + '</button>';
     });
-    html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<span class="offmeter">' + (civil ? 'Days you work: <b>' + (counts.CAM + counts.CPM + counts.CANY) + '</b>' : 'OFF days: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested') + '</span></div></div>';
-    var hint = civil ? 'Tap the days you will work and pick the shift. Everything you mark is planned exactly as you ask; days you leave empty are days off.' : S.rangeMode ? (S.anchor ? 'Now tap the last day of the range.' : 'Tap the first day of the range.') : 'Choose a type, then tap the days. Tap a marked day again to remove it.';
-    html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + (civil ? '' : ' PTO is always kept; OFF is granted when coverage allows; Morning and Evening are wishes.') + '</p><div class="stack"><div class="tools">' + tools + '</div><div class="cal">' + cal + '</div></div></div>';
+    html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<span class="offmeter">' + (civil ? 'Days you work: <b>' + (counts.CAM + counts.CPM + counts.CANY) + '</b> · <b>' + civTotal(rq) + ' h</b>' : 'OFF days: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested') + '</span></div></div>';
+    var hint = civil ? 'Pick the shift and how many hours you work, then tap the days. Everything you mark is planned exactly as you ask; days you leave empty are days off.' : S.rangeMode ? (S.anchor ? 'Now tap the last day of the range.' : 'Tap the first day of the range.') : 'Choose a type, then tap the days. Tap a marked day again to remove it.';
+    html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + (civil ? '' : ' PTO is always kept; OFF is granted when coverage allows; Morning and Evening are wishes.') + '</p><div class="stack"><div class="tools">' + tools + '</div>' + (civil ? hoursPicker() : '') + '<div class="cal">' + cal + '</div></div></div>';
     var dis = can ? '' : ' disabled';
     if (Data.mode === 'local' && !Data.isAdmin) html += '<div class="card"><h2>Send your requests</h2><p class="hint">When you are done, copy your requests and paste them in the team WhatsApp chat (or send them privately to the organizer). The organizer imports them in one click.</p><div class="row"><button class="btn primary" data-act="reqcode">Copy my requests for WhatsApp</button><button class="btn" data-act="role" data-r="organizer">I am the organizer</button></div></div>';
     if (civil) return html;
@@ -1739,6 +1780,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     h += '<div class="card"><h2>Limits</h2><p class="hint">Rest periods and the 8 h day come from the Labour Code and are always checked. These two are team rules that keep the roster humane.</p><div class="row">' +
       '<div class="field"><label for="mw">Max shifts per week</label><input id="mw" type="number" min="3" max="6" data-cfg="limits.maxWeek" data-num="1" value="' + c.limits.maxWeek + '"' + dis + '></div>' +
       '<div class="field"><label for="mc">Max days in a row</label><input id="mc" type="number" min="3" max="6" data-cfg="limits.maxConsec" data-num="1" value="' + c.limits.maxConsec + '"' + dis + '></div>' +
+      '<div class="field"><label for="ms">Max Saturdays per person per month</label><input id="ms" type="number" min="0" max="5" data-cfg="limits.maxSat" data-num="1" value="' + (c.limits.maxSat || 0) + '"' + dis + '><span class="muted small">0 means no limit. Does not apply to civil contracts.</span></div>' +
       '<div class="field"><label for="oa">Suggested day-off requests per month</label><input id="oa" type="number" min="0" max="10" data-cfg="offAllowance" data-num="1" value="' + c.offAllowance + '"' + dis + '></div></div></div>';
     var y = +S.ym.slice(0, 4), hols = E.holidays(y).filter(function (x) { return E.dowMon0(x.date) !== 6; });
     h += '<div class="card"><h2>Public holidays ' + y + '</h2><p class="hint">Holidays on Sunday are skipped. Tick the days your team works. Working a holiday needs consent and gives that person another day off in the same month, so check with HR before ticking.</p><table class="plain"><thead><tr><th>Holiday</th><th>Date</th><th>Team works</th></tr></thead><tbody>' +
@@ -1846,6 +1888,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     sp: function (t) { S.sp = t.value; render(); },
     me: function (t) { S.me = t.value; S.sp = null; S.meChosen = true; S.importMsg = ''; try { localStorage.setItem('shiftplan:me', S.me); } catch (e) { } render(); },
     tool: function (t) { S.tool = t.dataset.k; render(); },
+    civhrs: function (t) { S.civHrs = +t.dataset.v; render(); },
     range: function () { S.rangeMode = !S.rangeMode; S.anchor = null; render(); },
     day: function (t, e) {
       var date = t.dataset.d, tool = curTool(isCivilId(S.me)), useRange = S.rangeMode || (e && e.shiftKey);
@@ -1853,13 +1896,16 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         var a = S.anchor < date ? S.anchor : date, b = S.anchor < date ? date : S.anchor;
         var dates = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.open && d.date >= a && d.date <= b; }).map(function (d) { return d.date; });
         S.anchor = null;
-        updateReq(function (rq) { dates.forEach(function (dt) { if (tool === 'CLR') delete rq.days[dt]; else rq.days[dt] = tool; }); });
+        var chr = S.civHrs || 8;
+        updateReq(function (rq) { dates.forEach(function (dt) { if (tool === 'CLR') { delete rq.days[dt]; delete rq.hours[dt]; } else { rq.days[dt] = tool; if (/^C/.test(tool) && chr < 8) rq.hours[dt] = chr; else delete rq.hours[dt]; } }); });
         return;
       }
       S.anchor = date;
       if (S.rangeMode) { render(); return; }
       updateReq(function (rq) {
-        if (tool === 'CLR' || rq.days[date] === tool) delete rq.days[date]; else rq.days[date] = tool;
+        var chr = S.civHrs || 8, isC = /^C/.test(tool), curH = rq.hours[date] > 0 ? rq.hours[date] : 8;
+        if (tool === 'CLR' || (rq.days[date] === tool && (!isC || curH === chr))) { delete rq.days[date]; delete rq.hours[date]; }
+        else { rq.days[date] = tool; if (isC && chr < 8) rq.hours[date] = chr; else delete rq.hours[date]; }
       });
     },
     shiftpref: function (t) { updateReq(function (rq) { rq.shiftPref = +t.dataset.v; }); },
