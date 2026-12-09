@@ -396,6 +396,83 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 .hpick{margin:4px 0 12px}
 .hpick .seg button{min-width:48px}
 
+/* ===== avatars, welcome screen, PIN, home ===== */
+.av { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: var(--pc, var(--accent)); color: #fff; font-weight: 700; letter-spacing: .02em; line-height: 1; font-family: var(--display); box-shadow: inset 0 -2px 0 rgba(0,0,0,.14); }
+.av.sm { width: 24px; height: 24px; font-size: 10.5px; } .av.md { width: 36px; height: 36px; font-size: 13px; }
+.av.lg { width: 58px; height: 58px; font-size: 20px; } .av.xl { width: 64px; height: 64px; font-size: 22px; }
+.pdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pc); margin-right: 7px; vertical-align: 1px; }
+.mebtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 10px 2px 3px; font-weight: 600; font-size: 13px; color: var(--ink); }
+.mebtn:hover { border-color: var(--accent); }
+
+.who-screen { max-width: 760px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 30px) 18px 40px; text-align: center; }
+.who-top { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 26px; }
+.who-top h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+.who-mark { width: 46px; height: 46px; border-radius: 14px; background: var(--accent); display: grid; place-items: center; margin-bottom: 8px; }
+.who-mark svg { width: 26px; height: 26px; fill: none; stroke: var(--accent-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.who-q { font-family: var(--display); font-size: 34px; letter-spacing: -.03em; margin: 0 0 6px; line-height: 1.1; }
+.who-h { margin: 0 0 22px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease; position: relative; }
+.tile b { font-size: 16px; font-weight: 700; word-break: break-word; }
+.tile small { color: var(--muted); font-size: 12px; }
+.tile small.ok { color: var(--good); font-weight: 600; }
+.tile:hover { transform: translateY(-2px); border-color: var(--pc); }
+.tile:active { transform: scale(.97); }
+.tile.cur { border-color: var(--pc); box-shadow: 0 0 0 2px var(--pc) inset; }
+.tile:focus-visible, .key:focus-visible, .mebtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.pin { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pin h2 { margin: 8px 0 0; font-size: 22px; font-family: var(--display); }
+.pin-t { margin: 0; font-weight: 600; }
+.pds { display: flex; gap: 14px; margin: 16px 0 6px; }
+.pd { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--pc, var(--accent)); transition: background .12s; }
+.pd.on { background: var(--pc, var(--accent)); }
+.pds.shake { animation: shake .36s; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.pin-e { color: var(--bad); min-height: 20px; margin: 0 0 6px; font-size: 14px; }
+.keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; margin: 4px 0 10px; }
+.key { height: 60px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); font-size: 24px; font-weight: 600; font-family: var(--display); box-shadow: var(--shadow); }
+.key:active { background: var(--accent-soft); transform: scale(.96); }
+.key.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); }
+.pin-s { max-width: 300px; margin: 6px 0 0; }
+
+.mechip { display: flex; align-items: center; gap: 12px; }
+.mechip > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mechip small { color: var(--muted); font-size: 12px; }
+.homehead { display: flex; align-items: center; gap: 14px; margin: 4px 2px 14px; }
+.hi { font-family: var(--display); font-size: 25px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.homecard h2 { margin-bottom: 8px; }
+.row.between { justify-content: space-between; align-items: center; }
+.herostats.flat { background: none; padding: 0; margin: 4px 0 10px; color: var(--ink); }
+.avrow { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 10px; }
+.avw { position: relative; display: inline-flex; opacity: .55; }
+.avw.ok { opacity: 1; }
+.avw em { display: none; position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: var(--good-bg); border: 2px solid var(--surface); }
+.avw.ok em { display: block; background: var(--pto-solid); }
+.avw.ok em::after { content: ''; position: absolute; left: 3px; top: 1.5px; width: 3px; height: 6px; border: solid #fff; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.resetpins .row { padding: 6px 0; border-top: 1px solid var(--line); gap: 10px; }
+@media (max-width: 720px) {
+  .who-q { font-size: 30px; }
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+  .mebtn span { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badges .mode { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tile, .pds.shake, .pd { transition: none; animation: none; } }
+
+/* darker, calmer dark theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0b1211; --surface: #121c1b; --surface-2: #182524; --line: #253533; }
+}
+:root[data-theme="dark"] { --bg: #0b1211; --surface: #121c1b; --surface-2: #182524; --line: #253533; }
+.row.between { flex-wrap: nowrap; gap: 10px; }
+.row.between h2 { margin: 0; font-size: 17px; }
+.row.between .badge { flex: none; }
+@media (max-width: 720px) {
+  .mebtn ~ .badge:not(.warn) { display: none; }
+  .monthnav .label { white-space: nowrap; }
+}
+.hh1 { min-width: 0; } @media (max-width: 720px) { .hi { font-size: 22px; } }
+
 </style>
 </head>
 <body>
@@ -471,7 +548,9 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       dropFirst: 'PM',
       limits: { maxWeek: 5, maxConsec: 5, restH: 11, maxSat: 0 },
       openHol: { newyear: true, dec24: true, dec25: true },
-      offAllowance: 4
+      offAllowance: 4,
+      pin: false,
+      privateReqs: true
     };
   }
   function normReq(r) {
@@ -1114,12 +1193,20 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 
   /* ---------------- state ---------------- */
   var S = {
-    tab: 'requests', sub: 'mine', setSub: 'setup', ym: E.addMonths(ymNow(), 1), cfg: E.defaultConfig(), cfgSaved: false, cfgEdit: null, dirty: false,
+    tab: 'home', who: false, pinFlow: null, theme: 'auto', sub: 'mine', setSub: 'setup', ym: E.addMonths(ymNow(), 1), cfg: E.defaultConfig(), cfgSaved: false, cfgEdit: null, dirty: false,
     reqs: {}, meta: null, draft: null, pub: null, ctx: null, me: null, tool: 'OFF', gen: null, menu: null,
     prBase: null, pr: null, st: null, an: null, shown: null, unsubs: [], loaded: false, slow: false,
     confirmPublish: false, saveState: '', toast: '', pending: false, rangeMode: false, anchor: null, shareBox: null, impText: '', meChosen: false, schedView: (window.innerWidth < 720 ? 'mine' : 'team'), ovView: (window.innerWidth < 720 ? 'day' : 'person'), ovAll: false, sp: null, prefOpen: undefined, checksOpen: undefined
   };
   try { S.me = localStorage.getItem('shiftplan:me'); S.meChosen = !!S.me; } catch (e) { }
+  try { S.theme = localStorage.getItem('shiftplan:theme') || 'auto'; } catch (e) { }
+  function applyTheme() {
+    var r = document.documentElement;
+    if (S.theme === 'light' || S.theme === 'dark') r.setAttribute('data-theme', S.theme); else r.removeAttribute('data-theme');
+    var dark = S.theme === 'dark' || (S.theme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.setAttribute('content', dark ? '#0b1211' : '#eef1f0');
+  }
+  applyTheme();
 
   function mergeCfg(d) {
     var def = E.defaultConfig(); if (!d) return def;
@@ -1133,6 +1220,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     });
     if (d.dropFirst) o.dropFirst = d.dropFirst;
     if (typeof d.offAllowance === 'number') o.offAllowance = d.offAllowance;
+    if (typeof d.pin === 'boolean') o.pin = d.pin;
+    if (typeof d.privateReqs === 'boolean') o.privateReqs = d.privateReqs;
     return o;
   }
 
@@ -1141,7 +1230,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     Data.watchDoc('config/main', function (d) {
       S.cfgSaved = !!d; S.cfg = mergeCfg(d); S.loaded = true;
       if (!S.dirty) S.cfgEdit = clone(S.cfg);
-      if (!S.me || !S.cfg.members.some(function (m) { return m.id === S.me; })) S.me = S.cfg.members[0].id;
+      if (!S.me || !S.cfg.members.some(function (m) { return m.id === S.me; })) { S.me = S.cfg.members[0].id; S.meChosen = false; }
       recompute(); softRender();
     });
     setTimeout(function () { if (!S.loaded) { S.slow = true; softRender(); } }, 10000);
@@ -1410,6 +1499,98 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
 
   /* ---------------- views ---------------- */
+
+  /* ---------------- people: colours, avatars, PIN ---------------- */
+  var PAL = ['#c4503f', '#b4690a', '#6f8a12', '#1f8a5c', '#12808f', '#3763c4', '#6847c2', '#a23ca0', '#c23d74', '#566871'];
+  function pcol(m) { var h = 0, s = String((m && m.id) || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
+  function inits(name) { var w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase(); }
+  function av(m, size, extra) { return '<span class="av ' + (size || 'md') + (extra ? ' ' + extra : '') + '" style="--pc:' + pcol(m) + '" aria-hidden="true">' + esc(inits(m.name)) + '</span>'; }
+  function dot(m) { return '<i class="pdot" style="--pc:' + pcol(m) + '"></i>'; }
+  function meMember() { return S.cfg.members.filter(function (m) { return m.id === S.me; })[0] || S.cfg.members[0]; }
+  function priv() { return Data.mode === 'cloud' && !Data.isAdmin && S.cfg.privateReqs !== false; }
+  function needWho() { return Data.mode !== 'live' && S.loaded && S.cfgSaved && (S.who || !S.meChosen); }
+  function chooseMe(mid, quiet) {
+    S.me = mid; S.meChosen = true; S.who = false; S.pinFlow = null; S.sp = null; S.importMsg = '';
+    try { localStorage.setItem('shiftplan:me', mid); } catch (e) { }
+    if (!quiet) { S.tab = 'home'; S.sub = 'mine'; }
+  }
+  function unlocked() { try { return JSON.parse(localStorage.getItem('shiftplan:unlocked') || '{}'); } catch (e) { return {}; } }
+  function markUnlocked(mid, h) { var u = unlocked(); u[mid] = h; try { localStorage.setItem('shiftplan:unlocked', JSON.stringify(u)); } catch (e) { } }
+  async function sha(text) {
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function pinHash(mid, pin) { return sha('shiftplan-pin:' + (Data.code || '') + ':' + mid + ':' + pin); }
+
+  function whoView() {
+    var h = '<div class="who-screen"><div class="who-top"><span class="who-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15.5" rx="3.5"/><path d="M3.5 9.5h17M9.2 9.5V20M14.8 9.5V20"/></svg></span><h1>Team Shift Planner</h1><span class="muted">' + monthLabel(S.ym) + '</span></div>';
+    var f = S.pinFlow;
+    if (f) return h + pinView(f) + '</div>';
+    h += '<h2 class="who-q">Who are you?</h2><p class="hint who-h">Tap your name to open your requests and your shifts.</p><div class="tiles">';
+    S.cfg.members.forEach(function (m) {
+      var sent = !!S.reqs[m.id];
+      h += '<button class="tile' + (S.meChosen && m.id === S.me ? ' cur' : '') + '" data-act="pick" data-m="' + esc(m.id) + '"' + ' style="--pc:' + pcol(m) + '">' + av(m, 'lg') + '<b>' + esc(m.name) + '</b><small class="' + (sent ? 'ok' : '') + '">' + (sent ? 'requests sent' : (m.civil ? 'civil contract' : 'no requests yet')) + '</small></button>';
+    });
+    h += '</div>';
+    if (S.meChosen) h += '<div class="row" style="justify-content:center;margin-top:18px"><button class="btn ghost" data-act="whoback">Back</button></div>';
+    return h + '</div>';
+  }
+  function pinView(f) {
+    var m = S.cfg.members.filter(function (x) { return x.id === f.mid; })[0] || { id: f.mid, name: '?' };
+    var title = f.stage === 'create' ? 'Choose a 4-digit PIN' : f.stage === 'confirm' ? 'Repeat your PIN' : f.stage === 'busy' ? 'One moment…' : 'Enter your PIN';
+    var sub = f.stage === 'create' ? 'It only keeps colleagues from filling in requests under your name. You will not need it again on this phone.' : f.stage === 'enter' ? 'Forgot it? Ask the organizer to reset your PIN.' : '';
+    var dots = '', i;
+    for (i = 0; i < 4; i++) dots += '<span class="pd' + (i < f.val.length ? ' on' : '') + '"></span>';
+    var keys = '';
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { keys += '<button class="key" data-act="pinkey" data-v="' + k + '">' + k + '</button>'; });
+    keys += '<button class="key ghost" data-act="pinback" aria-label="Back">←</button><button class="key" data-act="pinkey" data-v="0">0</button><button class="key ghost" data-act="pinkey" data-v="del" aria-label="Delete">⌫</button>';
+    return '<div class="pin" style="--pc:' + pcol(m) + '">' + av(m, 'xl') + '<h2>' + esc(m.name) + '</h2><p class="pin-t">' + title + '</p><div class="pds' + (f.shake ? ' shake' : '') + '">' + dots + '</div><p class="pin-e">' + esc(f.err || '') + '</p>' + (f.stage === 'busy' ? '' : '<div class="keys">' + keys + '</div>') + (sub ? '<p class="hint pin-s">' + sub + '</p>' : '') + '</div>';
+  }
+  async function pinProcess() {
+    var f = S.pinFlow; if (!f) return;
+    var pin = f.val, h = await pinHash(f.mid, pin);
+    if (f.stage === 'enter') {
+      if (h === f.hash) { markUnlocked(f.mid, h); chooseMe(f.mid); render(); return; }
+      S.pinFlow = { mid: f.mid, stage: 'enter', hash: f.hash, val: '', err: 'Wrong PIN, try again.', shake: true }; render(); return;
+    }
+    if (f.stage === 'create') { S.pinFlow = { mid: f.mid, stage: 'confirm', first: pin, val: '', err: '' }; render(); return; }
+    if (f.stage === 'confirm') {
+      if (pin !== f.first) { S.pinFlow = { mid: f.mid, stage: 'create', val: '', err: 'The PINs did not match. Start again.', shake: true }; render(); return; }
+      S.pinFlow = { mid: f.mid, stage: 'busy', val: '' }; render();
+      try { await Data.setDoc('requests/pin_' + f.mid, { h: h, at: new Date().toISOString() }); markUnlocked(f.mid, h); chooseMe(f.mid); }
+      catch (e) { S.pinFlow = { mid: f.mid, stage: 'create', val: '', err: 'Could not save the PIN' + errNote() + '. Try again.' }; }
+      render();
+    }
+  }
+  function meChip() {
+    var m = meMember();
+    return '<div class="mechip">' + av(m, 'md') + '<div><small>Requests for</small><b>' + esc(m.name) + (m.civil ? ' <span class="tag">civil</span>' : '') + '</b></div><button class="btn small ghost" data-act="switchme">Not you?</button></div>';
+  }
+  function reqCounts(rq) {
+    var c = { PTO: 0, OFF: 0, wish: 0, work: 0 };
+    Object.keys(rq.days).forEach(function (k) {
+      if (k.indexOf(S.ym) !== 0) return; var v = rq.days[k];
+      if (v === 'PTO') c.PTO++; else if (v === 'OFF') c.OFF++; else if (v === 'PAM' || v === 'PPM' || v === 'POFF') c.wish++; else if (/^C/.test(v)) c.work++;
+    });
+    return c;
+  }
+  function homeTab() {
+    var m = meMember(), p = S.cfg.members.indexOf(m), rq = E.normReq(S.reqs[m.id]), c = reqCounts(rq), civil = !!m.civil;
+    var now = new Date(), hr = now.getHours(), greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+    var h = '<div class="homehead">' + av(m, 'xl') + '<div class="hh1"><div class="hi">' + greet + ', ' + esc(m.name.split(' ')[0]) + '</div><div class="muted">' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
+    if (S.shown && S.an && p >= 0) h += heroCard(p);
+    else h += '<div class="hero none"><div class="k">' + monthLabel(S.ym) + '</div><div class="big">Schedule not ready yet</div><div class="then">' + (Data.isAdmin ? 'Generate it in the Schedule tab.' : 'You will see your shifts here as soon as the organizer shares the schedule.') + '</div></div>';
+    var sent = !!S.reqs[m.id], closed = S.meta && S.meta.requestsClosed, dl = S.meta && S.meta.deadline, left = '';
+    if (dl) { var dd = Math.round((Date.parse(dl) - Date.parse(now.getFullYear() + '-' + E.pad(now.getMonth() + 1) + '-' + E.pad(now.getDate()))) / 86400000); left = dd < 0 ? 'deadline passed' : dd === 0 ? 'due today' : dd + (dd === 1 ? ' day left' : ' days left'); }
+    h += '<div class="card homecard"><div class="row between"><h2>Your requests · ' + monthLabel(S.ym) + '</h2><span class="badge ' + (sent ? 'ok' : 'warn') + '">' + (sent ? 'Sent' : 'Not sent yet') + '</span></div>' +
+      '<div class="herostats flat">' + (civil ? '<span><b>' + c.work + '</b> days</span><span><b>' + civTotal(rq) + '</b> hours</span>' : '<span><b>' + c.PTO + '</b> PTO</span><span><b>' + c.OFF + '</b> OFF</span><span><b>' + c.wish + '</b> wishes</span>') + '</div>' +
+      (closed ? '<p class="hint">Requests are closed for this month.</p>' : dl ? '<p class="hint">Deadline <b>' + esc(dl) + '</b> · ' + left + '</p>' : '') +
+      '<div class="row"><button class="btn primary" data-act="tab" data-t="requests">' + (sent ? 'Edit my requests' : 'Add my requests') + '</button>' + (S.shown ? '<button class="btn" data-act="homemonth">My month</button>' : '') + '</div></div>';
+    var n = S.cfg.members.length, got = S.cfg.members.filter(function (x) { return S.reqs[x.id]; }).length;
+    h += '<div class="card homecard"><h2>Team</h2><div class="avrow">' + S.cfg.members.map(function (x) { return '<span class="avw' + (S.reqs[x.id] ? ' ok' : '') + '" title="' + esc(x.name) + (S.reqs[x.id] ? ' · sent' : ' · not yet') + '">' + av(x, 'md') + '<em></em></span>'; }).join('') + '</div><p class="hint">' + got + ' of ' + n + ' have sent their requests for ' + monthLabel(S.ym) + '.</p>' +
+      (Data.isAdmin ? '<div class="row"><button class="btn" data-act="tab" data-t="schedule">Open schedule builder</button></div>' : '') + '</div>';
+    return h;
+  }
   function roleBadge() {
     if (Data.isAdmin) return '<span class="badge ok">Organizer</span>';
     if (Data.canWrite) return '<span class="badge">Team member</span>';
@@ -1418,6 +1599,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   var ICON = {
     requests: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17M9 15.2l2 2 4-4.2"/></svg>',
     schedule: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M9.2 9.5V20M14.8 9.5V20"/></svg>',
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2H9v5.2H5.5A1.5 1.5 0 0 1 4 19z"/></svg>',
     settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>'
   };
   function header() {
@@ -1425,11 +1607,11 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var mode = live ? '<span class="badge ok mode">Shared live</span>' : '<span class="badge warn mode" title="Requests and schedules are stored in this browser. Use the share buttons to send them to the team.">On this device</span>';
     return '<header class="top"><div class="wrap">' +
       '<div class="brand"><h1>Team Shift Planner</h1><span>Mon to Sat, Sunday off · Polish Labour Code checks</span></div>' +
-      '<div class="badges">' + mode + roleBadge() + '</div>' +
+      '<div class="badges">' + (S.cfgSaved && S.meChosen && Data.mode !== 'live' ? '<button class="mebtn" data-act="switchme" title="Switch person" aria-label="Switch person">' + av(meMember(), 'sm') + '<span>' + esc(meMember().name.split(' ')[0]) + '</span></button>' : '') + mode + roleBadge() + '</div>' +
       '<div class="monthnav"><button class="iconbtn" data-act="prev" aria-label="Previous month">‹</button><div class="label">' + monthLabel(S.ym) + '</div><button class="iconbtn" data-act="next" aria-label="Next month">›</button></div>' +
       '</div>' +
       '<nav class="tabs" role="tablist"><div class="wrap">' +
-      [['requests', 'Requests'], ['schedule', 'Schedule'], ['settings', 'Settings']].map(function (t) {
+      [['home', 'Home'], ['requests', 'Requests'], ['schedule', 'Schedule'], ['settings', 'Settings']].map(function (t) {
         return '<button class="tab' + (t[0] === 'settings' ? ' push' : '') + '" role="tab" data-act="tab" data-t="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '"><span class="ic">' + ICON[t[0]] + '</span><span class="tl">' + t[1] + '</span></button>';
       }).join('') + '</div></nav></header>';
   }
@@ -1580,7 +1762,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     h += '<th class="stat">Shifts</th><th class="stat">Hours</th><th class="stat">PM %</th><th class="stat">Sat</th></tr></thead><tbody>';
     cfg.members.forEach(function (m, p) {
       var pp = an.people[p], pins = (S.draft && S.draft.pins && S.draft.pins[m.id]) || {};
-      h += '<tr><td class="name">' + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + '</td>';
+      h += '<tr><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
         var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (d.dow === 0 ? ' mon' : '');
@@ -1629,10 +1811,12 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 
   /* ---- requests tab ---- */
   function memberSelect() {
+    if (priv()) return meChip();
     return '<div class="field"><label for="me">Requests for</label><select id="me" data-act="me">' + S.cfg.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === S.me ? ' selected' : '') + '>' + esc(m.name) + (m.civil ? ' (civil)' : '') + '</option>'; }).join('') + '</select></div>';
   }
   function requestsTab() {
     var sub = '<div class="row"><div class="sub full"><button data-act="sub" data-s="mine" aria-pressed="' + (S.sub === 'mine') + '">My requests</button><button data-act="sub" data-s="all" aria-pressed="' + (S.sub === 'all') + '">Team overview</button></div><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div>';
+    if (priv()) return '<div class="card tight"><div class="row"><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div></div>' + myRequests();
     return '<div class="card tight">' + sub + '</div>' + (S.sub === 'mine' ? myRequests() : requestOverview());
   }
   function myRequests() {
@@ -1714,7 +1898,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var avail = {};
     cfg.members.forEach(function (m) {
       var rq = E.normReq(S.reqs[m.id]);
-      h += '<tr><td class="name">' + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
+      h += '<tr><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
         var v = rq.days[d.date];
@@ -1766,6 +1950,15 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       h += '<div class="card"><h2>Share with the team</h2>' + (Data.isAdmin ?
         '<p class="hint">1. Enter the names below and press Save settings. 2. Copy the team link and post it in your WhatsApp group. Everyone who opens it gets the same names and shifts, and picks their own name.</p><div class="row"><button class="btn primary" data-act="teamlink"' + (S.cfgSaved ? '' : ' disabled') + '>Copy team link</button>' + (S.cfgSaved ? '' : '<span class="muted small">Save your settings first.</span>') + '<span class="grow"></span><span class="muted small">This device is in organizer mode.</span><button class="btn small ghost" data-act="role" data-r="member">Switch to team member</button></div>' :
         '<p class="hint">This device is in team member mode: you fill in your requests and see the schedule the organizer sends. Only the organizer changes settings.</p><div class="row"><button class="btn small" data-act="role" data-r="organizer">Switch to organizer</button></div>') + '</div>';
+    }
+
+    h += '<div class="card"><h2>Appearance</h2><p class="hint">Applies to this device only.</p><div class="seg">' + [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-act="theme" data-v="' + o[0] + '" aria-pressed="' + (S.theme === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+    if (Data.mode === 'cloud' && Data.isAdmin) {
+      h += '<div class="card"><h2>Privacy</h2><p class="hint">Teammates pick their own name when they open the link.</p>' +
+        '<label class="switch" style="margin:8px 0;display:flex"><input type="checkbox" data-act="flag" data-k="privateReqs"' + ((c.privateReqs !== false) ? ' checked' : '') + '><span>Team members only see their own requests</span></label>' +
+        '<label class="switch" style="margin:8px 0;display:flex"><input type="checkbox" data-act="flag" data-k="pin"' + (c.pin ? ' checked' : '') + '><span>Ask for a 4-digit PIN when someone picks their name</span></label>' +
+        '<p class="hint small">This is a courtesy lock for a friendly team: it stops mix-ups and casual peeking, not a determined colleague. Press Save settings to apply.</p>' +
+        (c.pin ? '<div class="resetpins">' + c.members.map(function (m) { return '<div class="row">' + av(m, 'sm') + '<span class="grow">' + esc(m.name) + '</span><button class="btn small ghost" data-act="pinreset" data-m="' + esc(m.id) + '">Reset PIN</button></div>'; }).join('') + '</div>' : '') + '</div>';
     }
     if (!Data.isAdmin) h += '<div class="notice info">Only the organizer can change settings. You can read them here.</div>';
     h += '<div class="card"><h2>Team</h2><p class="hint">Names appear in the grid and in exports. Tick Civil for people on a civil contract (umowa zlecenie): they choose their own days and shifts, and everyone else is planned around them.</p><div class="members">' +
@@ -1819,8 +2012,9 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   function render() {
     var root = $('#app'); if (!root) return;
     if (S.login) { root.innerHTML = loginView(); return; }
+    if (needWho()) { root.innerHTML = whoView(); window.scrollTo(0, 0); return; }
     var gw = $('.gridwrap'), left = gw ? gw.scrollLeft : 0;
-    var body = S.tab === 'schedule' ? scheduleTab() : S.tab === 'requests' ? requestsTab() : settingsTab();
+    var body = S.tab === 'home' ? homeTab() : S.tab === 'schedule' ? scheduleTab() : S.tab === 'requests' ? requestsTab() : settingsTab();
     root.innerHTML = header() + '<div class="wrap"><main>' + banner() + body + '</main></div>';
     var gw2 = $('.gridwrap'); if (gw2) gw2.scrollLeft = left;
     var sb = $('#sharebox'); if (sb) { sb.focus(); sb.select(); }
@@ -1888,6 +2082,34 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     sp: function (t) { S.sp = t.value; render(); },
     me: function (t) { S.me = t.value; S.sp = null; S.meChosen = true; S.importMsg = ''; try { localStorage.setItem('shiftplan:me', S.me); } catch (e) { } render(); },
     tool: function (t) { S.tool = t.dataset.k; render(); },
+
+    switchme: function () { S.who = true; S.pinFlow = null; render(); },
+    whoback: function () { S.who = false; render(); },
+    pick: async function (t) {
+      var mid = t.dataset.m;
+      if (!(Data.mode === 'cloud' && S.cfg.pin) || Data.isAdmin || unlocked()[mid]) { chooseMe(mid); render(); return; }
+      S.pinFlow = { mid: mid, stage: 'busy', val: '' }; render();
+      try {
+        var doc = await Data.getDoc('requests/pin_' + mid);
+        S.pinFlow = doc && doc.h ? { mid: mid, stage: 'enter', hash: doc.h, val: '', err: '' } : { mid: mid, stage: 'create', val: '', err: '' };
+      } catch (e) { S.pinFlow = null; toast('Could not reach the server' + errNote() + '. Try again.'); }
+      render();
+    },
+    pinback: function () { S.pinFlow = null; render(); },
+    pinkey: function (t) {
+      var f = S.pinFlow; if (!f || f.stage === 'busy') return;
+      var v = t.dataset.v; f = S.pinFlow = Object.assign({}, f, { shake: false, err: f.err });
+      if (v === 'del') f.val = f.val.slice(0, -1); else if (f.val.length < 4) { f.val += v; f.err = ''; }
+      render(); if (f.val.length === 4) setTimeout(pinProcess, 160);
+    },
+    homemonth: function () { S.tab = 'schedule'; S.schedView = 'mine'; S.sp = null; render(); },
+    theme: function (t) { S.theme = t.dataset.v; try { localStorage.setItem('shiftplan:theme', S.theme); } catch (e) { } applyTheme(); render(); },
+    flag: function (t) { if (S.cfgEdit) { S.cfgEdit[t.dataset.k] = t.checked; markDirty(); } },
+    pinreset: function (t) {
+      var mid = t.dataset.m;
+      Data.delDoc('requests/pin_' + mid).then(function () { var u = unlocked(); delete u[mid]; try { localStorage.setItem('shiftplan:unlocked', JSON.stringify(u)); } catch (e) { } toast('PIN reset. They choose a new one next time they sign in.'); })
+        .catch(function () { toast('Could not reset the PIN' + errNote() + '.'); });
+    },
     civhrs: function (t) { S.civHrs = +t.dataset.v; render(); },
     range: function () { S.rangeMode = !S.rangeMode; S.anchor = null; render(); },
     day: function (t, e) {
@@ -1923,7 +2145,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     savecfg: function () {
       var c = clone(S.cfgEdit); c.v = 1;
       c.members.forEach(function (m) { m.name = (m.name || '').trim() || 'Unnamed'; });
-      Data.setDoc('config/main', c).then(function () { S.dirty = false; S.cfgSaved = true; S.cfg = mergeCfg(c); S.cfgEdit = clone(S.cfg); recompute(); render(); toast('Settings saved'); })
+      Data.setDoc('config/main', c).then(function () { S.dirty = false; S.cfgSaved = true; S.cfg = mergeCfg(c); S.cfgEdit = clone(S.cfg); if (!S.meChosen && Data.isAdmin) chooseMe(S.cfg.members[0].id, true); recompute(); render(); toast('Settings saved'); })
         .catch(function () { toast('Could not save. Only the organizer can change settings.'); });
     },
     resetcfg: function () { S.dirty = false; S.cfgEdit = clone(S.cfg); render(); },
@@ -1992,6 +2214,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (t.dataset && t.dataset.act === 'deadline') return actions.deadline(t);
     if (t.dataset && t.dataset.act === 'holtoggle') return actions.holtoggle(t);
     if (t.dataset && t.dataset.act === 'civil') return actions.civil(t);
+    if (t.dataset && t.dataset.act === 'flag') return actions.flag(t);
     if (t.dataset && t.dataset.cfg && S.cfgEdit) {
       if (t.dataset.time) {
         var mm = /^(\d{1,2}):(\d{2})$/.exec(t.value.trim());
