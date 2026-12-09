@@ -56,6 +56,44 @@ export default {
         return r;
       };
 
+
+      if (route === '/api/ics') {
+        const mid = String(q.get('m') || '');
+        const tx = (s, st = 200) => new Response(s, { status: st, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...CORS } });
+        if (!/^[A-Za-z0-9_-]{1,40}$/.test(mid)) return tx('bad member', 400);
+        const getDoc = async (p) => { const r = await db.prepare('SELECT data FROM docs WHERE team=? AND path=?').bind(team, p).first(); try { return r ? JSON.parse(r.data) : null; } catch (e) { return null; } };
+        const cfg = (await getDoc('config/main')) || {};
+        const sh = cfg.shifts || { AM: { start: '09:00', end: '17:30', brk: 30 }, PM: { start: '10:30', end: '19:00', brk: 30 } };
+        const me = (cfg.members || []).find((x) => x.id === mid);
+        if (!me) return tx('unknown member', 404);
+        const hmn = (s) => { const a = String(s).split(':'); return +a[0] + (+a[1]) / 60; };
+        const p2 = (n) => String(n).padStart(2, '0');
+        const ft = (x) => { const h = Math.floor(x + 1e-9); return p2(h) + p2(Math.round((x - h) * 60)); };
+        const shiftH = hmn(sh.AM.end) - hmn(sh.AM.start) - (sh.AM.brk || 0) / 60;
+        const d0 = new Date(now); let ym = d0.getUTCFullYear() + '-' + p2(d0.getUTCMonth() + 1);
+        const months = [prevMonth(ym)];
+        for (let k = 0; k < 4; k++) { months.push(ym); let [y, m] = ym.split('-').map(Number); m += 1; if (m > 12) { m = 1; y += 1; } ym = y + '-' + p2(m); }
+        const stamp = new Date(now).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+        const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Team Shift Planner//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Work shifts (' + String(me.name || '').replace(/[,;\n]/g, ' ') + ')', 'X-WR-TIMEZONE:Europe/Warsaw', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+        for (const m of months) {
+          const pub = await getDoc('schedules/' + m);
+          if (!pub || !pub.cells || !pub.cells[mid]) continue;
+          const rq = me.civil ? await getDoc('requests/' + m + '_' + mid) : null;
+          for (const date of Object.keys(pub.cells[mid]).sort()) {
+            const v = pub.cells[mid][date];
+            if (v !== 'AM' && v !== 'PM') continue;
+            let hrs = me.civil && rq && rq.hours && rq.hours[date] > 0 ? rq.hours[date] : 0;
+            let a = hmn(sh[v].start), b = hmn(sh[v].end);
+            if (hrs && hrs < shiftH) { if (v === 'AM') b = a + hrs; else a = b - hrs; }
+            const dd = date.replace(/-/g, '');
+            L.push('BEGIN:VEVENT', 'UID:' + date + '-' + mid + '@shiftplan', 'DTSTAMP:' + stamp, 'DTSTART:' + dd + 'T' + ft(a) + '00', 'DTEND:' + dd + 'T' + ft(b) + '00',
+              'SUMMARY:' + (v === 'AM' ? 'Work: morning shift' : 'Work: evening shift'), 'DESCRIPTION:' + (v === 'AM' ? 'Morning' : 'Evening') + ' shift', 'TRANSP:OPAQUE', 'END:VEVENT');
+          }
+        }
+        L.push('END:VCALENDAR');
+        return new Response(L.join('\r\n') + '\r\n', { status: 200, headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': 'inline; filename="shifts.ics"', ...CORS } });
+      }
+
       if (route === '/api/join') return j({ ok: true });
 
       if (route === '/api/ver') {

@@ -525,6 +525,62 @@ details.short .stack { margin-top: 8px; }
 .pvlist li.ok .mk { color: var(--good); font-weight: 800; } .pvlist li.bad .mk { color: var(--bad); font-weight: 800; }
 .pvlist li.bad { background: var(--bad-bg); }
 
+/* ===== schedule options ===== */
+.varlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.varcard { border: 1px solid var(--line); border-radius: 18px; padding: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.varcard h3 { margin: 0; font-family: var(--display); font-size: 18px; }
+.varstats { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.varstats li { padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid transparent; }
+.varstats li.best { border-color: var(--pto-solid); background: var(--good-bg); }
+.varstats .bad { color: var(--bad); font-weight: 600; } li.bad { color: var(--bad); }
+
+/* ===== swaps, open shifts, changes ===== */
+.swapsheet { border: 1.5px solid var(--accent); border-radius: 16px; padding: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
+.swapsheet h3 { font-size: 17px; }
+.swaprow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.swaprow .sr1 { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rule { font-size: 12.5px; padding: 2px 8px; border-radius: 999px; align-self: flex-start; font-weight: 600; }
+.rule.ok { background: var(--good-bg); color: var(--good); } .rule.warn { background: var(--warn-bg); color: var(--warn); } .rule.bad { background: var(--bad-bg); color: var(--bad); }
+.bl { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.bl:first-of-type { border-top: 0; }
+.bl p { margin: 0; }
+.btn.small { padding: 6px 12px; min-height: 34px; font-size: 14px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font-weight: 600; }
+.chipbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; }
+.wrapchips { flex-wrap: wrap; }
+.msgbox { white-space: pre-wrap; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; font-family: var(--font); font-size: 14px; margin: 6px 0 10px; max-height: 220px; overflow: auto; }
+.cal .day.chg { box-shadow: 0 0 0 2.5px var(--pto-solid) inset; }
+.cal .day.swp { box-shadow: 0 0 0 2.5px var(--warn) inset; }
+.tagchg { font-size: 9.5px; white-space: nowrap; letter-spacing: -.1px; font-weight: 700; color: var(--pto); }
+.cal .day.swp .tagchg { color: var(--warn); }
+.chgcard { border-color: var(--pto-solid); }
+.chgrow { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.chgrow:first-of-type { border-top: 0; }
+/* hours */
+.hourscard .hnum { font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; } .hourscard .hnum span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.hbar { position: relative; display: flex; height: 14px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: visible; margin: 8px 0; }
+.hbar i { display: block; height: 100%; } .hbar i.done { background: var(--accent); border-radius: 999px 0 0 999px; } .hbar i.plan { background: var(--accent-soft); }
+.hbar em { position: absolute; top: -5px; bottom: -5px; width: 3px; background: var(--bad); border-radius: 2px; }
+/* leave */
+.lvmonth { margin-top: 12px; } .lvmonth h3 { font-size: 16px; }
+.lvgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 6px; }
+.lvgrid small { text-align: center; color: var(--muted); font-size: 11px; font-weight: 600; }
+.lc { position: relative; aspect-ratio: 1 / 0.85; border-radius: 8px; background: var(--surface-2); display: flex; align-items: flex-start; justify-content: flex-start; padding: 3px 5px; font-style: normal; font-size: 11px; color: var(--muted); }
+.lc b { position: absolute; right: 5px; bottom: 3px; font-size: 13px; color: inherit; }
+.lc.blank { background: transparent; } .lc.sun { opacity: .45; }
+.lc.l1 { background: var(--good-bg); color: var(--good); } .lc.l2 { background: var(--warn-bg); color: var(--warn); } .lc.l3 { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
+.lc.mine { box-shadow: 0 0 0 2px var(--accent) inset; }
+.lk { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; background: var(--surface-2); }
+.lk.l1 { background: var(--good-bg); border: 1px solid var(--good); } .lk.l2 { background: var(--warn-bg); border: 1px solid var(--warn); } .lk.l3 { background: var(--bad-bg); border: 1px solid var(--bad); } .lk.mine { box-shadow: 0 0 0 2px var(--accent) inset; }
+/* recap */
+.recap { background: linear-gradient(135deg, var(--accent-soft), var(--surface)); }
+.rtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 10px 0; }
+.rtiles div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; }
+.rtiles b { font-family: var(--display); font-size: 24px; font-variant-numeric: tabular-nums; } .rtiles span { font-size: 12.5px; color: var(--muted); }
+.badges2 { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.medal { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 13.5px; }
+
 </style>
 </head>
 <body>
@@ -661,7 +717,7 @@ details.short .stack { margin-top: 8px; }
   var STATE = { OFF: 0, AM: 1, PM: 2, PTO: 3 };
   var NAME = ['OFF', 'AM', 'PM', 'PTO'];
 
-  function buildProblem(cfg, ym, reqs, draft, ctxCells, hist) {
+  function buildProblem(cfg, ym, reqs, draft, ctxCells, hist, mul) {
     reqs = reqs || {};
     var days = buildDays(cfg, ym);
     var nm = monthNorm(cfg, ym, days);
@@ -669,6 +725,7 @@ details.short .stack { margin-top: 8px; }
     var pr = {
       cfg: cfg, ym: ym, days: days, N: N, P: P, nW: nW, T: nm.T, norm: nm,
       limits: cfg.limits,
+      mul: Object.assign({ cover: 1, wish: 1, fair: 1 }, mul || {}),
       startH: [0, hm(cfg.shifts.AM.start), hm(cfg.shifts.PM.start), 0],
       endH: [0, hm(cfg.shifts.AM.end), hm(cfg.shifts.PM.end), 0],
       wAM: cfg.dropFirst === 'PM' ? 1.4 : 1, wPM: cfg.dropFirst === 'AM' ? 1.4 : 1,
@@ -728,7 +785,7 @@ details.short .stack { margin-top: 8px; }
       pr.fixed.push(fx); pr.offReq.push(off); pr.wish.push(wish); pr.free.push(free);
       var mask = 0; (rq.wkOff || []).forEach(function (x) { mask |= (1 << x); });
       pr.wkOff.push(mask); pr.satPref.push(rq.satPref);
-      pr.share.push(Math.max(0.1, Math.min(0.9, 0.5 + 0.2 * rq.shiftPref)));
+      pr.share.push(pr.mul.even ? 0.5 : Math.max(0.1, Math.min(0.9, 0.5 + 0.2 * rq.shiftPref)));
       pr.ptoCount.push(pto); pr.pinned.push(pins);
     });
     return pr;
@@ -756,7 +813,7 @@ details.short .stack { margin-top: 8px; }
           W++; wkCred[d.wk]++;
           if (s === 2) PM++;
           var w = wish[i];
-          if (w === 1 || (w === 2 && s === 2) || (w === 3 && s === 1)) { cost += 20 * pr.wishW[p][i]; unmet++; }
+          if (w === 1 || (w === 2 && s === 2) || (w === 3 && s === 1)) { cost += 20 * pr.wishW[p][i] * pr.mul.wish; unmet++; }
           if (off[i]) offViol += pr.offW[p][i];
           if (wk & (1 << d.dow)) { cost += 8; unmet += 0.5; }
           if (d.sat) {
@@ -778,7 +835,8 @@ details.short .stack { margin-top: 8px; }
       if (pr.wkOpen[k] > 0) { var dv = wkCred[k] - pr.wkTarget[k]; cost += 12 * dv * dv; }
     }
     var sd = PM - pr.share[p] * W;
-    cost += 9 * sd * sd + 20 * sat * sat + 40 * pr.satBias[p] * sat + 450 * offViol * offViol + 6 * unmet * unmet;
+    var mf = pr.mul.fair;
+    cost += mf * (9 * sd * sd + 20 * sat * sat + 40 * pr.satBias[p] * sat) + 450 * offViol * offViol + 6 * pr.mul.wish * unmet * unmet;
     return cost;
   }
   function dayCost(pr, i, st) {
@@ -787,8 +845,8 @@ details.short .stack { margin-top: 8px; }
     for (var p = 0; p < pr.P; p++) { var s = st[p][i]; if (s === 1) a++; else if (s === 2) b++; }
     var c = d.cov;
     var sa = Math.max(0, c.iAM - a), sb = Math.max(0, c.iPM - b);
-    var cost = 45 * (pr.wAM * sa * sa + pr.wPM * sb * sb);
-    cost += 600 * (Math.max(0, c.mAM - a) + Math.max(0, c.mPM - b));
+    var cm = pr.mul.cover, cost = cm * 45 * (pr.wAM * sa * sa + pr.wPM * sb * sb);
+    cost += cm * 600 * (Math.max(0, c.mAM - a) + Math.max(0, c.mPM - b));
     var oa = Math.max(0, a - c.iAM), ob = Math.max(0, b - c.iPM);
     return cost + 12 * (oa * oa + ob * ob);
   }
@@ -1224,7 +1282,8 @@ details.short .stack { margin-top: 8px; }
         var o = {};
         var keys = Object.keys(mem);
         if (!self.cloud) try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i).replace('shiftplan:', '')); } catch (e) { }
-        keys.forEach(function (k) { if (k.indexOf('requests/' + ym + '_') === 0) { var v = self.lget(k); if (v && v.mid) o[v.mid] = v; } });
+        var bd = {}; keys.forEach(function (k) { if (k.indexOf('requests/' + ym + '_') === 0) { var v = self.lget(k); if (v && v.kind && v.id) bd[v.id] = v; else if (v && v.mid) o[v.mid] = v; } });
+        self.board = Object.keys(bd).map(function (k) { return bd[k]; });
         cb(o);
       }
       watchers['*requests'] = (watchers['*requests'] || []).concat([load]);
@@ -1257,7 +1316,7 @@ details.short .stack { margin-top: 8px; }
 
   /* ---------------- state ---------------- */
   var S = {
-    hist: null, histKey: '', prev: null, prevTok: 0, prio: false, noClickUntil: 0,
+    board: [], swap: null, chgMsg: null, leave: null, leaveAt: 0, leaveBusy: false, hist: null, histKey: '', prev: null, prevTok: 0, prio: false, noClickUntil: 0,
     tab: 'home', who: false, pinFlow: null, theme: 'auto', sub: 'mine', setSub: 'setup', ym: E.addMonths(ymNow(), 1), cfg: E.defaultConfig(), cfgSaved: false, cfgEdit: null, dirty: false,
     reqs: {}, meta: null, draft: null, pub: null, ctx: null, me: null, tool: 'OFF', gen: null, menu: null,
     prBase: null, pr: null, st: null, an: null, shown: null, unsubs: [], loaded: false, slow: false,
@@ -1334,7 +1393,7 @@ details.short .stack { margin-top: 8px; }
   function subscribeMonth() {
     S.unsubs.forEach(function (u) { if (u) u(); }); S.unsubs = [];
     var ym = S.ym;
-    S.unsubs.push(Data.watchRequests(ym, function (o) { if (S.ym !== ym) return; S.reqs = o; recompute(); softRender(); }));
+    S.unsubs.push(Data.watchRequests(ym, function (o) { if (S.ym !== ym) return; S.reqs = o; S.board = Data.board || []; recompute(); softRender(); }));
     S.unsubs.push(Data.watchDoc('monthmeta/' + ym, function (d) { if (S.ym !== ym) return; S.meta = d; softRender(); }));
     S.unsubs.push(Data.watchDoc('schedules/' + ym, function (d) { if (S.ym !== ym) return; S.pub = d; recompute(); softRender(); }));
     if (Data.isAdmin) S.unsubs.push(Data.watchDoc('drafts/' + ym, function (d) { if (S.ym !== ym) return; S.draft = d; recompute(); softRender(); }));
@@ -1342,7 +1401,7 @@ details.short .stack { margin-top: 8px; }
     if (S.loaded) ensureHist().then(function () { recompute(); softRender(); });
   }
   function changeMonth(n) {
-    S.ym = E.addMonths(S.ym, n); S.hist = null; S.histKey = ''; S.prev = null; S.reqs = {}; S.meta = null; S.draft = null; S.pub = null; S.ctx = null; S.confirmPublish = false; S.menu = null;
+    S.ym = E.addMonths(S.ym, n); S.hist = null; S.histKey = ''; S.prev = null; S.vars = null; S.board = []; S.swap = null; S.chgMsg = null; S.leaveAt = 0; S.reqs = {}; S.meta = null; S.draft = null; S.pub = null; S.ctx = null; S.confirmPublish = false; S.menu = null;
     recompute(); render(); subscribeMonth();
   }
 
@@ -1408,6 +1467,459 @@ details.short .stack { margin-top: 8px; }
     } catch (e) { toast('Generation failed: ' + (e && e.message ? e.message : e)); }
     S.gen = null; recompute(); render();
   }
+
+  /* ---------------- three schedule options ---------------- */
+  var PROFILES = [
+    { k: 'fair', label: 'Fairest', sub: 'Saturdays and evenings shared as evenly as possible, ignoring shift preferences', mul: { fair: 6, cover: 1, wish: 1, even: true } },
+    { k: 'cover', label: 'Best coverage', sub: 'Gets closest to the people-on-the-phones target', mul: { fair: 0.3, cover: 4, wish: 0.5 } },
+    { k: 'wish', label: 'Most wishes granted', sub: 'Shift wishes and preferences first', mul: { fair: 0.5, cover: 0.5, wish: 4 } }
+  ];
+  function variantStats(pr, st) {
+    var an = E.analyze(pr, st), emp = an.people.filter(function (x) { return !x.civil; });
+    var sh = emp.map(function (x) { return x.pmShare; }), unmet = an.people.reduce(function (s, x) { return s + x.unmet; }, 0);
+    return { open: an.summary.openDays, low: an.summary.lowDays, under: an.summary.underDays, ok: an.summary.okDays, offReq: an.summary.offRequests, offGot: an.summary.offGranted,
+      satMin: an.summary.satMin, satMax: an.summary.satMax, evSpread: sh.length ? Math.round((Math.max.apply(null, sh) - Math.min.apply(null, sh)) * 100) : 0, unmet: Math.round(unmet), legal: an.summary.legal };
+  }
+  async function generateVariants() {
+    if (S.gen) return;
+    S.gen = { progress: 0 }; S.vars = null; render();
+    try {
+      await ensureHist();
+      var prev = E.addMonths(S.ym, -1);
+      var prevDoc = (await Data.getDoc('schedules/' + prev)) || (Data.isAdmin ? await Data.getDoc('drafts/' + prev) : null);
+      S.ctx = prevDoc ? prevDoc.cells : null;
+      var base = S.draft ? { cells: S.draft.cells, pins: S.draft.pins || {} } : null, out = [], restarts = 2, iters = 250000, seed = (Date.now() % 100000) + 1;
+      for (var v = 0; v < PROFILES.length; v++) {
+        var pr = E.buildProblem(S.cfg, S.ym, S.reqs, base, S.ctx, S.hist, PROFILES[v].mul), best = null;
+        for (var r = 0; r < restarts; r++) {
+          var sol = new E.Solver(pr, seed * 31 + v * 7919 + r * 977, iters);
+          while (!sol.done()) {
+            sol.step(6000);
+            S.gen.progress = (v * restarts + r + sol.progress()) / (PROFILES.length * restarts);
+            var bar = $('#genbar i'); if (bar) bar.style.width = Math.round(S.gen.progress * 100) + '%';
+            await sleep();
+          }
+          var c = E.totalCost(pr, sol.best);
+          if (!best || c < best.cost) best = { st: sol.best.map(function (x) { return Int8Array.from(x); }), cost: c };
+        }
+        var plain = E.buildProblem(S.cfg, S.ym, S.reqs, base, S.ctx, S.hist);
+        out.push({ k: PROFILES[v].k, label: PROFILES[v].label, sub: PROFILES[v].sub, cells: E.toCells(plain, best.st), stats: variantStats(plain, best.st) });
+      }
+      S.vars = { ym: S.ym, list: out };
+    } catch (e) { toast('Could not build the options: ' + (e && e.message ? e.message : e)); }
+    S.gen = null; render();
+  }
+  function variantsCard() {
+    if (!S.vars || S.vars.ym !== S.ym) return '';
+    var same = S.vars.list.every(function (v) { return JSON.stringify(v.cells) === JSON.stringify(S.vars.list[0].cells); });
+    var h = '<div class="card"><div class="row between"><h2>Pick a schedule</h2><button class="btn small ghost" data-act="varsclose">Close</button></div><p class="hint">Three versions of the same month with different priorities. Nothing is shared with the team until you press Share.' + (same ? ' This month all three come out the same: the requests leave little room to trade one thing for another.' : '') + '</p><div class="varlist">';
+    S.vars.list.forEach(function (v, i) {
+      var s = v.stats, best = (function () { var m = { low: 1e9, unmet: 1e9, spread: 1e9 }; S.vars.list.forEach(function (x) { m.low = Math.min(m.low, x.stats.low * 100 + x.stats.under); m.unmet = Math.min(m.unmet, x.stats.unmet); m.spread = Math.min(m.spread, (x.stats.satMax - x.stats.satMin) * 100 + x.stats.evSpread); }); return m; })();
+      var isCov = s.low * 100 + s.under === best.low, isWish = s.unmet === best.unmet, isFair = (s.satMax - s.satMin) * 100 + s.evSpread === best.spread;
+      h += '<div class="varcard"><h3>' + v.label + '</h3><p class="muted small">' + v.sub + '</p><ul class="varstats">' +
+        '<li class="' + (isCov ? 'best' : '') + '"><b>' + s.ok + ' / ' + s.open + '</b> days at target' + (s.low ? ' · <span class="bad">' + s.low + ' below minimum</span>' : '') + '</li>' +
+        '<li class="' + (isWish ? 'best' : '') + '"><b>' + s.offGot + ' / ' + s.offReq + '</b> days off granted · ' + s.unmet + ' wishes missed</li>' +
+        '<li class="' + (isFair ? 'best' : '') + '">Saturdays <b>' + s.satMin + '–' + s.satMax + '</b> each · evenings differ by <b>' + s.evSpread + '%</b></li>' +
+        (s.legal ? '<li class="bad">' + s.legal + ' labour-law warning' + (s.legal > 1 ? 's' : '') + '</li>' : '<li>No labour-law warnings</li>') + '</ul>' +
+        '<button class="btn primary" data-act="usevar" data-i="' + i + '">Use this one</button></div>';
+    });
+    return h + '</div></div>';
+  }
+  /* ---------------- swaps, open shifts, change notices ---------------- */
+  var SH_NAME = ['OFF', 'AM', 'PM', 'PTO'], SH_CODE = { OFF: 0, AM: 1, PM: 2, PTO: 3 };
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function memberById(id) { return S.cfg.members.filter(function (m) { return m.id === id; })[0]; }
+  function nameOf(id) { var m = memberById(id); return m ? m.name : 'Someone'; }
+  function pIdxOf(id) { var r = -1; S.cfg.members.forEach(function (m, k) { if (m.id === id) r = k; }); return r; }
+  function dayIdx(pr, date) { var r = -1; pr.days.forEach(function (d) { if (d.date === date) r = d.i; }); return r; }
+  function boardDocs(kind) { return (S.board || []).filter(function (x) { return x.kind === kind && x.ym === S.ym; }); }
+  function rid() { return Math.random().toString(36).slice(2, 8); }
+  function boardGet(id) { return (S.board || []).filter(function (x) { return x.id === id; })[0]; }
+  function boardPut(doc) {
+    S.board = (S.board || []).filter(function (x) { return x.id !== doc.id; }).concat([doc]);
+    return Data.setDoc('requests/' + S.ym + '_x' + doc.id, doc).catch(function () { toast('Could not save. Check your connection and try again.'); });
+  }
+  function shiftLabel(v) { return v === 'AM' ? 'Morning' : v === 'PM' ? 'Evening' : v === 'PTO' ? 'Leave' : 'Off'; }
+  function waLink(text) { return 'https://wa.me/?text=' + encodeURIComponent(text); }
+  function saveBlob(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  function pubCtx() {
+    if (!S.pub) return null;
+    var key = (S.pub.publishedAt || '') + '|' + JSON.stringify(S.pub.cells).length + '|' + S.ym + '|' + Object.keys(S.reqs).length;
+    if (S._pc && S._pc.key === key) return S._pc;
+    var pr = E.buildProblem(S.cfg, S.ym, S.reqs, S.pub, S.ctx, S.hist), st = E.fromCells(pr, S.pub.cells);
+    S._pc = { key: key, pr: pr, st: st, an: E.analyze(pr, st) };
+    return S._pc;
+  }
+  function lawDelta(mods) {
+    var c = pubCtx(); if (!c) return { bad: ['There is no shared schedule yet.'], warn: [] };
+    var st1 = c.st.map(function (r) { return Int8Array.from(r); });
+    mods.forEach(function (m) { var p = pIdxOf(m.mid), d = dayIdx(c.pr, m.date); if (p >= 0 && d >= 0) st1[p][d] = m.v; });
+    var a1 = E.analyze(c.pr, st1), before = {}, bad = [], warn = [];
+    c.an.issues.forEach(function (i) { before[i.msg] = 1; });
+    a1.issues.forEach(function (i) {
+      if (before[i.msg]) return;
+      if (/monthly norm/.test(i.msg) && i.cat === 'legal') { var nm = /^(.+?): (\d+) h planned, (\d+) h is the monthly norm/.exec(i.msg); if (nm) { var df = (+nm[2]) - (+nm[3]); warn.push(nm[1] + (df > 0 ? ' would be ' + df + ' h over the monthly norm (overtime).' : ' would be ' + (-df) + ' h under the monthly norm.')); } } else if (i.cat === 'legal' && i.sev === 'legal') bad.push(i.msg); else if (i.cat === 'legal' && i.sev === 'warn') warn.push(i.msg); else if (i.cat === 'coverage') warn.push(i.msg);
+    });
+    return { bad: bad, warn: warn };
+  }
+  function ruleBadge(r) {
+    if (r.bad.length) return '<span class="rule bad">Breaks a rule: ' + esc(r.bad[0]) + '</span>';
+    if (r.warn.length) return '<span class="rule warn">Check: ' + esc(r.warn.slice(0, 2).join(' ')) + '</span>';
+    return '<span class="rule ok">Fits the labour rules</span>';
+  }
+  function applyMods(mods) {
+    if (!S.pub) return false;
+    var before = clone(S.pub.cells), nc = clone(S.pub.cells);
+    mods.forEach(function (m) { nc[m.mid] = nc[m.mid] || {}; nc[m.mid][m.date] = SH_NAME[m.v]; });
+    var doc = { ym: S.ym, cells: nc, publishedAt: new Date().toISOString() };
+    Data.setDoc('schedules/' + S.ym, doc).catch(function () { toast('The schedule could not be saved. Try again.'); });
+    S.pub = doc;
+    if (S.draft) {
+      var d = S.draft; d.pins = d.pins || {};
+      mods.forEach(function (m) { d.cells[m.mid] = d.cells[m.mid] || {}; d.cells[m.mid][m.date] = SH_NAME[m.v]; d.pins[m.mid] = d.pins[m.mid] || {}; d.pins[m.mid][m.date] = true; });
+      queueSave('drafts/' + S.ym, d);
+    }
+    recordChanges(before, nc);
+    recompute();
+    return true;
+  }
+  function changeText(items) {
+    var by = {}, L = ['Schedule update for ' + monthLabel(S.ym)];
+    items.forEach(function (it) { (by[it.m] = by[it.m] || []).push(it); });
+    Object.keys(by).forEach(function (mid) {
+      L.push(''); L.push(nameOf(mid) + ':');
+      by[mid].sort(function (a, b) { return a.d < b.d ? -1 : 1; }).forEach(function (it) { L.push('• ' + fmtLong(it.d) + ': ' + shiftLabel(it.f) + ' → ' + shiftLabel(it.t)); });
+    });
+    L.push(''); L.push('Open the planner to see your updated shifts.');
+    return L.join('\n');
+  }
+  function recordChanges(before, after) {
+    var items = [];
+    Object.keys(after).forEach(function (mid) {
+      var a = after[mid] || {}, b = (before && before[mid]) || {};
+      Object.keys(a).forEach(function (date) { if ((b[date] || 'OFF') !== a[date]) items.push({ m: mid, d: date, f: b[date] || 'OFF', t: a[date] }); });
+    });
+    if (!items.length) return [];
+    var old = boardDocs('chg')[0], merged = {};
+    ((old && old.items) || []).concat(items).forEach(function (it) { var k = it.m + '|' + it.d; if (merged[k]) merged[k].t = it.t; else merged[k] = { m: it.m, d: it.d, f: it.f, t: it.t }; });
+    var cut = E.addDays(TODAY, -10);
+    var list = Object.keys(merged).map(function (k) { return merged[k]; }).filter(function (it) { return it.f !== it.t && it.d >= cut; }).slice(-300);
+    var doc = { kind: 'chg', id: 'chg', ym: S.ym, at: new Date().toISOString(), items: list, fresh: items };
+    boardPut(doc);
+    if (Data.isAdmin) { try { localStorage.setItem('shiftplan:chgseen:' + S.ym, doc.at); } catch (e) { } }
+    S.chgMsg = changeText(items);
+    return items;
+  }
+  function chgSeen() { try { return localStorage.getItem('shiftplan:chgseen:' + S.ym) || ''; } catch (e) { return ''; } }
+  function myChanges(mid) {
+    var c = boardDocs('chg')[0]; if (!c) return [];
+    return (c.items || []).filter(function (it) { return it.m === mid && it.d >= TODAY; }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+  }
+  function describeSwap(x) {
+    if (x.type === 'cover') return esc(nameOf(x.from)) + ' asks <b>' + esc(nameOf(x.to)) + '</b> to take the ' + shiftLabel(x.fromShift).toLowerCase() + ' shift on <b>' + fmtLong(x.date) + '</b>';
+    return esc(nameOf(x.from)) + ' and <b>' + esc(nameOf(x.to)) + '</b> swap on <b>' + fmtLong(x.date) + '</b>: ' + esc(nameOf(x.from)) + ' goes ' + shiftLabel(x.toShift).toLowerCase() + ', ' + esc(nameOf(x.to)) + ' goes ' + shiftLabel(x.fromShift).toLowerCase();
+  }
+  function swapMods(x) {
+    if (x.type === 'cover') return [{ mid: x.from, date: x.date, v: 0 }, { mid: x.to, date: x.date, v: SH_CODE[x.fromShift] }];
+    return [{ mid: x.from, date: x.date, v: SH_CODE[x.toShift] }, { mid: x.to, date: x.date, v: SH_CODE[x.fromShift] }];
+  }
+  function swapStale(x) {
+    var c = pubCtx(); if (!c) return true;
+    var f = c.st[pIdxOf(x.from)], t = c.st[pIdxOf(x.to)], di = dayIdx(c.pr, x.date);
+    return !(f && t && di >= 0 && SH_NAME[f[di]] === x.fromShift && SH_NAME[t[di]] === x.toShift);
+  }
+  function stText(x) {
+    return { pending: 'Waiting for ' + nameOf(x.to), accepted: 'Accepted, waiting for the organizer', approved: 'Approved. The schedule is updated', declined: 'Declined', rejected: 'Not approved by the organizer', cancelled: 'Cancelled', stale: 'The schedule changed meanwhile' }[x.status] || x.status;
+  }
+  function stCls(x) { return x.status === 'approved' ? 'ok' : (x.status === 'pending' || x.status === 'accepted') ? 'warn' : 'bad'; }
+  function swapOptions(myId, date) {
+    var c = pubCtx(); if (!c) return [];
+    var me = pIdxOf(myId), di = dayIdx(c.pr, date); if (me < 0 || di < 0) return [];
+    var mine = c.st[me][di]; if (mine !== 1 && mine !== 2) return [];
+    var out = [];
+    S.cfg.members.forEach(function (m, q) {
+      if (q === me || m.civil) return;
+      var th = c.st[q][di];
+      if (th === 0) out.push({ mid: m.id, type: 'cover', theirs: 'OFF', res: lawDelta([{ mid: myId, date: date, v: 0 }, { mid: m.id, date: date, v: mine }]), asked: !!c.pr.offReq[q][di] });
+      else if ((th === 1 || th === 2) && th !== mine) out.push({ mid: m.id, type: 'swap', theirs: SH_NAME[th], res: lawDelta([{ mid: myId, date: date, v: th }, { mid: m.id, date: date, v: mine }]) });
+    });
+    return out;
+  }
+  function swapSheet() {
+    if (!S.swap || !S.pub) return '';
+    var c = pubCtx(), me = meMember(), mi = pIdxOf(me.id), date = S.swap.date, di = c ? dayIdx(c.pr, date) : -1;
+    if (di < 0 || mi < 0) return '';
+    var mine = SH_NAME[c.st[mi][di]];
+    var pend = boardDocs('swap').filter(function (x) { return x.from === me.id && x.date === date && (x.status === 'pending' || x.status === 'accepted'); })[0];
+    var h = '<div class="swapsheet"><div class="row between"><h3>Change ' + fmtLong(date) + ' (' + shiftLabel(mine).toLowerCase() + ')</h3><button class="btn small ghost" data-act="swapclose">Close</button></div>';
+    if (pend) return h + '<p class="muted">You already asked ' + esc(nameOf(pend.to)) + ': ' + esc(stText(pend)) + '.</p></div>';
+    var opts = swapOptions(me.id, date);
+    h += '<p class="hint">Ask a colleague to take this shift, or to swap with you. They accept, then the organizer approves. The labour rules are checked for both of you.</p>';
+    if (!opts.length) h += '<p class="muted">Nobody is free to take this day or swap with you.</p>';
+    opts.forEach(function (o) {
+      var m = memberById(o.mid), bad = o.res.bad.length;
+      h += '<div class="swaprow">' + av(m, 'sm') + '<div class="sr1"><b>' + esc(m.name) + '</b><span class="muted small">' + (o.type === 'cover' ? 'Is off. Takes your shift' + (o.asked ? ' (asked for this day off)' : '') : 'Works ' + shiftLabel(o.theirs).toLowerCase() + '. You swap') + '</span>' + ruleBadge(o.res) + '</div>' +
+        '<button class="btn small' + (bad ? '' : ' primary') + '" data-act="swapsend" data-q="' + esc(o.mid) + '" data-t="' + o.type + '"' + (bad ? ' disabled' : '') + '>Ask</button></div>';
+    });
+    return h + '</div>';
+  }
+  function swapLines(list, mode, me) {
+    return list.map(function (x) {
+      var wa = waLink('Hi ' + nameOf(x.to).split(' ')[0] + ', I asked you for a shift change on ' + fmtLong(x.date) + ' in the shift planner. Please open the app, Home, and answer when you can.');
+      var btns = '';
+      if (mode === 'in') btns = '<button class="btn small primary" data-act="swapacc" data-id="' + x.id + '">Accept</button><button class="btn small" data-act="swapdec" data-id="' + x.id + '">Decline</button>';
+      else if (mode === 'out') btns = (x.status === 'pending' ? '<a class="btn small" href="' + wa + '" target="_blank" rel="noopener">Remind on WhatsApp</a>' : '') + ((x.status === 'pending' || x.status === 'accepted') ? '<button class="btn small ghost" data-act="swapcancel" data-id="' + x.id + '">Cancel</button>' : '');
+      else if (mode === 'admin') btns = '<button class="btn small primary" data-act="swapok" data-id="' + x.id + '">Approve</button><button class="btn small" data-act="swapno" data-id="' + x.id + '">Reject</button>';
+      var rb = '';
+      if (mode === 'in' || mode === 'admin') rb = ruleBadge(lawDelta(swapMods(x)));
+      return '<div class="bl"><p>' + describeSwap(x) + '</p>' + (rb ? rb : '') + (mode === 'out' ? '<span class="badge ' + stCls(x) + '">' + esc(stText(x)) + '</span>' : '') + (btns ? '<div class="row">' + btns + '</div>' : '') + '</div>';
+    }).join('');
+  }
+  function openEligible(mid, o) {
+    var c = pubCtx(); if (!c) return { ok: false, why: '' };
+    var q = pIdxOf(mid), di = dayIdx(c.pr, o.date);
+    if (q < 0 || di < 0) return { ok: false, why: '' };
+    if (c.st[q][di] !== 0) return { ok: false, why: 'You already work or have leave that day.' };
+    var r = lawDelta([{ mid: mid, date: o.date, v: SH_CODE[o.shift] }]);
+    return { ok: !r.bad.length, res: r };
+  }
+  function openLine(o) { return '<b>' + fmtLong(o.date) + '</b> · ' + shiftLabel(o.shift).toLowerCase() + ' ' + S.cfg.shifts[o.shift].start + '–' + S.cfg.shifts[o.shift].end; }
+  function inboxCard() {
+    if (!Data.isAdmin) return '';
+    var sw = boardDocs('swap').filter(function (x) { return x.status === 'accepted'; }), os = boardDocs('open').filter(function (x) { return x.status === 'claimed'; });
+    var h = '';
+    if (S.chgMsg) h += '<div class="card"><div class="row between"><h2>Tell the team what changed</h2><button class="btn small ghost" data-act="chgdismiss">Dismiss</button></div><p class="hint">The schedule was updated. Colleagues see their changed shifts highlighted on Home. A message for the group chat:</p><pre class="msgbox">' + esc(S.chgMsg) + '</pre><div class="row"><button class="btn primary" data-act="chgcopy">Copy message</button><a class="btn" href="' + waLink(S.chgMsg) + '" target="_blank" rel="noopener">Open WhatsApp</a></div></div>';
+    if (sw.length || os.length) {
+      h += '<div class="card"><h2>Waiting for your approval</h2>' + swapLines(sw, 'admin') +
+        os.map(function (o) { var r = lawDelta([{ mid: o.claimedBy, date: o.date, v: SH_CODE[o.shift] }]); return '<div class="bl"><p><b>' + esc(nameOf(o.claimedBy)) + '</b> takes the open shift ' + openLine(o) + '</p>' + ruleBadge(r) + '<div class="row"><button class="btn small primary" data-act="oshok" data-id="' + o.id + '">Approve</button><button class="btn small" data-act="oshno" data-id="' + o.id + '">Reject</button></div></div>'; }).join('') + '</div>';
+    }
+    return h;
+  }
+  function openShiftAdmin() {
+    if (!Data.isAdmin || !S.pub) return '';
+    var c = pubCtx(), days = c.pr.days.filter(function (d) { return d.inMonth && d.open && d.date >= TODAY; }), gaps = [];
+    days.forEach(function (d) {
+      var a = 0, b = 0; S.cfg.members.forEach(function (m, q) { var s = c.st[q][d.i]; if (s === 1) a++; else if (s === 2) b++; });
+      if (a < d.cov.iAM) gaps.push({ date: d.date, shift: 'AM' }); if (b < d.cov.iPM) gaps.push({ date: d.date, shift: 'PM' });
+    });
+    var list = boardDocs('open').filter(function (x) { return x.status !== 'closed' && x.date >= E.addDays(TODAY, -2); }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var h = '<details class="card short"' + (list.length ? ' open' : '') + '><summary><h2 style="display:inline">Open shifts</h2></summary><p class="hint">Post a shift that needs someone. Colleagues who are off that day can take it and you approve. Also handy for civil contracts.</p>';
+    if (!days.length) h += '<p class="muted">No upcoming days left in this month.</p>';
+    else {
+      h += '<div class="row"><select id="osd" aria-label="Day">' + days.map(function (d) { return '<option value="' + d.date + '">' + fmtLong(d.date) + '</option>'; }).join('') + '</select><select id="oss" aria-label="Shift"><option value="AM">Morning</option><option value="PM">Evening</option></select><button class="btn primary" data-act="oshpost">Post</button></div>';
+      if (gaps.length) h += '<p class="muted small" style="margin:8px 0 4px">Days below target:</p><div class="row wrapchips">' + gaps.slice(0, 8).map(function (g) { return '<button class="chipbtn" data-act="oshpost" data-d="' + g.date + '" data-s="' + g.shift + '">' + fmtLong(g.date) + ' ' + g.shift + '</button>'; }).join('') + '</div>';
+    }
+    list.forEach(function (o) {
+      var txt = 'Open shift: ' + fmtLong(o.date) + ', ' + shiftLabel(o.shift).toLowerCase() + ' ' + S.cfg.shifts[o.shift].start + '–' + S.cfg.shifts[o.shift].end + '. If you can take it, open the planner, Home, Take it.';
+      h += '<div class="bl"><p>' + openLine(o) + '</p><span class="badge ' + (o.status === 'filled' ? 'ok' : 'warn') + '">' + (o.status === 'open' ? 'Open' : o.status === 'claimed' ? 'Claimed by ' + esc(nameOf(o.claimedBy)) : 'Filled by ' + esc(nameOf(o.claimedBy))) + '</span><div class="row">' +
+        (o.status === 'open' ? '<a class="btn small" href="' + waLink(txt) + '" target="_blank" rel="noopener">Tell the team</a>' : '') + (o.status !== 'filled' ? '<button class="btn small ghost" data-act="oshclose" data-id="' + o.id + '">Remove</button>' : '') + '</div></div>';
+    });
+    return h + '</details>';
+  }
+  function boardHome(m, p) {
+    var h = '';
+    if (Data.isAdmin) h += inboxCard();
+    if (!S.pub) return h;
+    var c = boardDocs('chg')[0], mine = myChanges(m.id);
+    if (c && c.at > chgSeen() && mine.length) {
+      h += '<div class="card homecard chgcard"><h2>Your schedule changed</h2>' + mine.map(function (it) { return '<div class="chgrow"><b>' + fmtLong(it.d) + '</b><span><s>' + shiftLabel(it.f) + '</s> → <b>' + shiftLabel(it.t) + '</b></span></div>'; }).join('') + '<div class="row"><button class="btn small" data-act="chgseen">Got it</button></div></div>';
+    }
+    var sw = boardDocs('swap');
+    var inc = sw.filter(function (x) { return x.to === m.id && x.status === 'pending' && x.date >= TODAY; });
+    var out = sw.filter(function (x) { return x.from === m.id && x.date >= E.addDays(TODAY, -3) && x.status !== 'cancelled'; });
+    if (inc.length || out.length) h += '<div class="card homecard"><h2>Shift swaps</h2>' + swapLines(inc, 'in', m) + swapLines(out, 'out', m) + '</div>';
+    var os = boardDocs('open').filter(function (o) { return o.status === 'open' && o.date >= TODAY || (o.status === 'claimed' && o.claimedBy === m.id); });
+    if (os.length) {
+      h += '<div class="card homecard"><h2>Open shifts</h2><p class="hint">The organizer needs someone for these. Taking one is a request, the organizer confirms.</p>' + os.map(function (o) {
+        if (o.status === 'claimed') return '<div class="bl"><p>' + openLine(o) + '</p><span class="badge warn">Waiting for the organizer</span></div>';
+        var el = openEligible(m.id, o);
+        return '<div class="bl"><p>' + openLine(o) + '</p>' + (el.ok ? ruleBadge(el.res) : (el.res ? ruleBadge(el.res) : '<span class="muted small">' + esc(el.why) + '</span>')) + (el.ok && Data.canWrite ? '<div class="row"><button class="btn small primary" data-act="oshtake" data-id="' + o.id + '">Take it</button></div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    return h;
+  }
+
+  /* ---------------- why was it not granted ---------------- */
+  function deniedDays(p) {
+    if (!S.shown || !S.pr || p < 0 || S.cfg.members[p].civil) return [];
+    var pr = S.pr, st = S.st, out = [];
+    pr.days.forEach(function (d) { if (d.inMonth && d.open && pr.offReq[p][d.i] && st[p][d.i] !== 0 && st[p][d.i] !== 3) out.push(d); });
+    return out;
+  }
+  function whyNot(p, d) {
+    var pr = S.pr, st = S.st, c = d.cov, a = 0, b = 0, asked = 0, emp = 0;
+    S.cfg.members.forEach(function (m, q) { if (m.civil) return; emp++; var s = st[q][d.i]; if (s === 1) a++; else if (s === 2) b++; if (q !== p && (pr.offReq[q][d.i] || s === 3)) asked++; });
+    var left = a + b - 1, min = c.mAM + c.mPM, ideal = c.iAM + c.iPM, why;
+    if (left < min) why = 'If you were off, only ' + left + ' people would be working that day. The team needs at least ' + min + '.';
+    else if (left < ideal) why = 'If you were off, ' + left + ' people would be working, below the target of ' + ideal + '.' + (asked ? ' ' + asked + ' colleague' + (asked === 1 ? '' : 's') + ' also asked for this day or are on leave.' : '');
+    else why = 'The team could have covered it. The planner kept it back to balance rest rules, the weekly limit and the Saturday share across the team.';
+    var alt = null, best = 99;
+    pr.days.forEach(function (x) {
+      if (!x.inMonth || !x.open || x.date === d.date || x.date < TODAY) return;
+      var dist = Math.abs(Date.parse(x.date) - Date.parse(d.date)) / 86400000; if (dist > 6 || dist >= best) return;
+      var s = st[p][x.i]; if (s !== 1 && s !== 2) return;
+      var n = 0; S.cfg.members.forEach(function (m, q) { if (!m.civil && (st[q][x.i] === 1 || st[q][x.i] === 2)) n++; });
+      if (n > x.cov.iAM + x.cov.iPM) { alt = x; best = dist; }
+    });
+    return { why: why, alt: alt };
+  }
+  function deniedCard(p, limit) {
+    var den = deniedDays(p); if (!den.length) return '';
+    var m = S.cfg.members[p];
+    return '<div class="card homecard"><h2>Days off that did not fit</h2><p class="hint">Here is why, with a day that might work as a swap.</p>' + den.slice(0, limit).map(function (d) {
+      var w = whyNot(p, d);
+      return '<div class="bl"><p><b>' + fmtLong(d.date) + '</b>: ' + esc(w.why) + '</p>' + (w.alt ? '<p class="muted small">The team has a spare person on ' + fmtLong(w.alt.date) + (Data.canWrite && m.id === S.me && S.pub ? '. <button class="linkbtn" data-act="swapstart" data-d="' + w.alt.date + '">Ask for a swap that day</button>' : '.') + '</p>' : '') + '</div>';
+    }).join('') + (den.length > limit ? '<p class="muted small">+ ' + (den.length - limit) + ' more in My month.</p>' : '') + '</div>';
+  }
+
+  /* ---------------- calendar export ---------------- */
+  function shiftTimesFor(p, nm, date) {
+    var sh = S.cfg.shifts[nm], hrs = civH(p, date), a = hmNum(sh.start), b = hmNum(sh.end);
+    if (hrs && hrs < S.pr.norm.shiftH) { if (nm === 'AM') b = a + hrs; else a = b - hrs; }
+    return [a, b];
+  }
+  function icsText(p) {
+    var pr = S.pr, st = S.st, m = S.cfg.members[p], stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Team Shift Planner//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Work shifts (' + m.name.replace(/[,;\n]/g, ' ') + ')'];
+    pr.days.forEach(function (d) {
+      if (!d.inMonth || !d.open) return;
+      var s = st[p][d.i]; if (s !== 1 && s !== 2) return;
+      var nm = E.NAME[s], t = shiftTimesFor(p, nm, d.date), dd = d.date.replace(/-/g, '');
+      L.push('BEGIN:VEVENT', 'UID:' + d.date + '-' + m.id + '@shiftplan', 'DTSTAMP:' + stamp, 'DTSTART:' + dd + 'T' + fmtT(t[0]).replace(':', '') + '00', 'DTEND:' + dd + 'T' + fmtT(t[1]).replace(':', '') + '00',
+        'SUMMARY:' + (nm === 'AM' ? 'Work: morning shift' : 'Work: evening shift'), 'TRANSP:OPAQUE', 'END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.join('\r\n') + '\r\n';
+  }
+  function subUrl() { return API_LIST[0] + '/api/ics?c=' + encodeURIComponent(Data.code) + '&m=' + encodeURIComponent(meMember().id); }
+  function calendarCard() {
+    if (!S.shown) return '';
+    var cloud = Data.mode === 'cloud' && Data.code;
+    return '<div class="card homecard"><h2>Add to your calendar</h2><p class="hint">' + (cloud ? 'Subscribe once and your shifts appear in Google or Apple Calendar. They update by themselves when the schedule changes.' : 'Download your shifts for this month as a calendar file.') + '</p><div class="row">' +
+      (cloud ? '<a class="btn primary" href="' + esc(subUrl().replace(/^https?:/, 'webcal:')) + '">Open in calendar app</a><button class="btn" data-act="icscopy">Copy link</button>' : '') + '<button class="btn" data-act="icsdl">Download .ics</button></div>' +
+      (cloud ? '<details class="short"><summary>Google Calendar on Android</summary><p class="hint">Android cannot open subscriptions from an app. Copy the link, then on a computer open Google Calendar, Other calendars, From URL, paste it. It then shows on your phone too.</p></details>' : '') + '</div>';
+  }
+
+  /* ---------------- schedule as an image ---------------- */
+  async function shareImage() {
+    if (!S.shown || !S.pr) return;
+    var pr = S.pr, st = S.st, cfg = S.cfg, days = pr.days.filter(function (d) { return d.inMonth && d.open; });
+    var colW = 40, nameW = 130, rowH = 40, headH = 108, pad = 22, sc = 2;
+    var W = nameW + days.length * colW + pad * 2, H = headH + cfg.members.length * rowH + 64;
+    var cv = document.createElement('canvas'); cv.width = W * sc; cv.height = H * sc;
+    var g = cv.getContext('2d'); g.scale(sc, sc);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    var F = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+    g.fillStyle = '#14211f'; g.font = '700 26px ' + F; g.textBaseline = 'alphabetic'; g.fillText('Schedule · ' + monthLabel(S.ym), pad, 40);
+    g.font = '500 14px ' + F; g.fillStyle = '#5a6b68'; g.fillText('AM ' + cfg.shifts.AM.start + '–' + cfg.shifts.AM.end + '    PM ' + cfg.shifts.PM.start + '–' + cfg.shifts.PM.end, pad, 62);
+    function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+    var x0 = pad + nameW, y0 = headH - 30;
+    days.forEach(function (d, k) {
+      var x = x0 + k * colW;
+      if (d.dow === 0 && k) { g.strokeStyle = '#c9d3d0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 1, y0 - 6); g.lineTo(x - 1, H - 50); g.stroke(); }
+      g.textAlign = 'center'; g.fillStyle = d.hol ? '#b83a27' : '#5a6b68'; g.font = '600 12px ' + F; g.fillText(DOW[d.dow].slice(0, 2), x + colW / 2, y0 + 2);
+      g.fillStyle = d.hol ? '#b83a27' : '#14211f'; g.font = '700 15px ' + F; g.fillText(String(dayNum(d.date)), x + colW / 2, y0 + 22);
+    });
+    var COL = { 1: ['#fdecc6', '#9a5b00', 'AM'], 2: ['#e4e6fb', '#4147b8', 'PM'], 3: ['#d7efe2', '#17724f', 'PTO'] };
+    cfg.members.forEach(function (m, p) {
+      var y = headH + p * rowH;
+      g.textAlign = 'left'; g.fillStyle = '#14211f'; g.font = '600 15px ' + F; g.fillText(m.name.length > 16 ? m.name.slice(0, 15) + '…' : m.name, pad, y + 25);
+      days.forEach(function (d, k) {
+        var s = st[p][d.i], x = x0 + k * colW + 2, w = colW - 4;
+        if (s === 0) { g.fillStyle = '#f1f4f3'; rr(x, y + 4, w, rowH - 8, 7); g.fill(); return; }
+        var c = COL[s]; g.fillStyle = c[0]; rr(x, y + 4, w, rowH - 8, 7); g.fill();
+        g.fillStyle = c[1]; g.font = '700 12px ' + F; g.textAlign = 'center'; g.fillText(c[2], x + w / 2, y + 25);
+      });
+    });
+    g.textAlign = 'left'; g.fillStyle = '#5a6b68'; g.font = '500 12px ' + F; g.fillText('Grey = day off · PTO = leave · Sundays are off', pad, H - 20);
+    var blob = await new Promise(function (res) { cv.toBlob(res, 'image/png'); });
+    if (!blob) { toast('Could not make the image on this device.'); return; }
+    var name = 'schedule-' + S.ym + '.png';
+    try {
+      var file = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Schedule ' + monthLabel(S.ym) }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    saveBlob(blob, name); toast('Image saved. Send it in WhatsApp from your gallery or downloads.');
+  }
+
+  /* ---------------- hours counter ---------------- */
+  function hoursCard(p) {
+    var pr = S.pr, st = S.st, m = S.cfg.members[p], civil = !!m.civil, done = 0, plan = 0, pto = 0, sh = pr.norm.shiftH;
+    pr.days.forEach(function (d) {
+      if (!d.inMonth || !d.open) return;
+      var s = st[p][d.i];
+      if (s === 1 || s === 2) { var h = civil ? civH(p, d.date) : sh; plan += h; if (d.date < TODAY) done += h; } else if (s === 3 && !civil) pto += sh;
+    });
+    var total = plan + pto, norm = civil ? 0 : pr.norm.normH, mx = Math.max(total, norm, 1);
+    var note = civil ? 'Planned hours on your civil contract.' : 'Monthly norm ' + norm + ' h' + (pto ? ', includes ' + pto + ' h of leave' : '') + (Math.abs(total - norm) < 0.1 ? '. Right on target.' : total > norm ? '. ' + r1(total - norm) + ' h over.' : '. ' + r1(norm - total) + ' h under.');
+    return '<div class="card hourscard"><div class="row between"><h2>Hours this month</h2><b class="hnum">' + r1(done) + '<span> of ' + r1(total) + ' h</span></b></div><div class="hbar"><i class="done" style="width:' + (done / mx * 100) + '%"></i><i class="plan" style="width:' + ((total - done) / mx * 100) + '%"></i>' + (norm ? '<em style="left:' + (norm / mx * 100) + '%" title="Monthly norm"></em>' : '') + '</div><p class="hint">' + note + '</p></div>';
+  }
+
+  /* ---------------- team leave over the next months ---------------- */
+  function leaveMonths() { var out = [], ym = ymNow(); for (var k = 0; k < 4; k++) { out.push(ym); ym = E.addMonths(ym, 1); } return out; }
+  async function loadLeave(force) {
+    if (S.leaveBusy || !S.loaded) return;
+    if (!force && S.leaveAt && Date.now() - S.leaveAt < 120000) return;
+    S.leaveBusy = true;
+    var res = {};
+    try {
+      var ms = leaveMonths(), emp = S.cfg.members.filter(function (m) { return !m.civil; });
+      for (var i = 0; i < ms.length; i++) {
+        var ym = ms[i];
+        var docs = await Promise.all(emp.map(function (m) { return Data.getDoc('requests/' + ym + '_' + m.id); }));
+        var cnt = {}, mine = {};
+        docs.forEach(function (d, k) { var days = (d && d.days) || {}; Object.keys(days).forEach(function (dt) { if (days[dt] === 'PTO') { cnt[dt] = (cnt[dt] || 0) + 1; if (emp[k].id === S.me) mine[dt] = 1; } }); });
+        res[ym] = { cnt: cnt, mine: mine };
+      }
+    } catch (e) { }
+    S.leave = res; S.leaveAt = Date.now(); S.leaveBusy = false; softRender();
+  }
+  function leaveCard() {
+    loadLeave(false);
+    var emp = S.cfg.members.filter(function (m) { return !m.civil; }).length, cv = S.cfg.cov.wd, ideal = cv.iAM + cv.iPM, min = cv.mAM + cv.mPM;
+    var h = '<div class="card homecard"><h2>Team leave, next months</h2><p class="hint">How many colleagues asked for leave each day. Names stay private.</p>';
+    if (!S.leave) return h + '<p class="muted">Loading…</p></div>';
+    leaveMonths().forEach(function (ym) {
+      var L = S.leave[ym] || { cnt: {}, mine: {} }, a = ym.split('-'), dim = E.daysInMonth(+a[0], +a[1]), lead = E.dowMon0(ym + '-01'), cells = '';
+      for (var b = 0; b < lead; b++) cells += '<i class="lc blank"></i>';
+      for (var d = 1; d <= dim; d++) {
+        var dt = ym + '-' + E.pad(d), n = L.cnt[dt] || 0, dow = E.dowMon0(dt), free = emp - n;
+        var cls = dow === 6 ? 'sun' : !n ? '' : free >= ideal ? 'l1' : free > min ? 'l2' : 'l3';
+        cells += '<i class="lc ' + cls + (L.mine[dt] ? ' mine' : '') + '" title="' + fmtLong(dt) + (n ? ': ' + n + ' on leave' : '') + '"><span>' + d + '</span>' + (n && dow !== 6 ? '<b>' + n + '</b>' : '') + '</i>';
+      }
+      h += '<div class="lvmonth"><div class="row between"><h3>' + monthLabel(ym) + '</h3>' + (Data.canWrite ? '<button class="btn small ghost" data-act="leavego" data-ym="' + ym + '">Add my leave</button>' : '') + '</div><div class="lvgrid">' + DOW.map(function (x) { return '<small>' + x[0] + '</small>'; }).join('') + cells + '</div></div>';
+    });
+    return h + '<div class="legend"><span><i class="lk l1"></i> comfortable</span><span><i class="lk l2"></i> busy</span><span><i class="lk l3"></i> tight, plan carefully</span><span><i class="lk mine"></i> your leave</span></div></div>';
+  }
+
+  /* ---------------- end of month recap ---------------- */
+  function recapCard(p) {
+    if (!S.shown || !S.an || p < 0) return '';
+    var a = S.ym.split('-'), last = S.ym + '-' + E.pad(E.daysInMonth(+a[0], +a[1]));
+    if (!(S.ym < ymNow() || TODAY >= E.addDays(last, -2))) return '';
+    var pr = S.pr, st = S.st, an = S.an, me = an.people[p], civil = me.civil;
+    var stats = S.cfg.members.map(function (m, q) {
+      var am = 0, pm = 0, offG = 0, offR = 0;
+      pr.days.forEach(function (d) { if (!d.inMonth || !d.open) return; var s = st[q][d.i]; if (s === 1) am++; else if (s === 2) pm++; if (pr.offReq[q][d.i]) { offR++; if (s === 0) offG++; } });
+      return { id: m.id, civil: !!m.civil, am: am, pm: pm, sat: an.people[q].sat, run: an.people[q].maxRun, offG: offG, offR: offR };
+    });
+    var emp = stats.filter(function (x) { return !x.civil; }), mine = stats[p];
+    function holds(key) { if (civil) return false; var mx = Math.max.apply(null, emp.map(function (x) { return x[key]; })); return mx > 0 && mine[key] === mx && emp.filter(function (x) { return x[key] === mx; }).length < emp.length; }
+    var badges = [];
+    if (holds('sat')) badges.push(['Saturday hero', 'Most Saturdays on the team']);
+    if (holds('am')) badges.push(['Early bird', 'Most morning shifts']);
+    if (holds('pm')) badges.push(['Night owl', 'Most evening shifts']);
+    if (holds('run')) badges.push(['Streak master', 'Longest run of working days']);
+    if (holds('offG')) badges.push(['Day-off champion', 'Most requested days off granted']);
+    var worked = mine.am + mine.pm, busiest = null, bn = 0;
+    pr.days.forEach(function (d) { if (!d.inMonth || !d.open) return; var n = 0; S.cfg.members.forEach(function (m, q) { if (st[q][d.i] === 1 || st[q][d.i] === 2) n++; }); if (n > bn) { bn = n; busiest = d; } });
+    var title = S.ym < ymNow() ? monthLabel(S.ym) + ' recap' : 'Your ' + MONTHS[+a[1] - 1] + ' so far';
+    return '<div class="card recap"><h2>' + title + '</h2><div class="rtiles"><div><b>' + worked + '</b><span>shifts</span></div><div><b>' + r1(me.hours) + '</b><span>hours</span></div>' +
+      (civil ? '' : '<div><b>' + mine.sat + '</b><span>Saturdays</span></div><div><b>' + (worked ? Math.round(mine.pm / worked * 100) : 0) + '%</b><span>evenings</span></div><div><b>' + mine.run + '</b><span>longest streak</span></div>' + (mine.offR ? '<div><b>' + mine.offG + '/' + mine.offR + '</b><span>days off granted</span></div>' : '')) + '</div>' +
+      (badges.length ? '<div class="badges2">' + badges.map(function (b) { return '<span class="medal" title="' + esc(b[1]) + '">' + esc(b[0]) + '</span>'; }).join('') + '</div>' : '') +
+      '<p class="hint">The team hit the full target on <b>' + an.summary.okDays + ' of ' + an.summary.openDays + '</b> days' + (busiest ? '. Busiest day: ' + fmtLong(busiest.date) + ' with ' + bn + ' people working.' : '.') + '</p></div>';
+  }
+
   function ensureDraft() {
     if (S.draft) return S.draft;
     var cells = S.pub ? clone(S.pub.cells) : {};
@@ -1707,13 +2219,14 @@ details.short .stack { margin-top: 8px; }
     var h = '<div class="homehead">' + av(m, 'xl') + '<div class="hh1"><div class="hi">' + greet + ', ' + esc(m.name.split(' ')[0]) + '</div><div class="muted">' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
     if (S.shown && S.an && p >= 0) h += heroCard(p);
     else h += '<div class="hero none"><div class="k">' + monthLabel(S.ym) + '</div><div class="big">Schedule not ready yet</div><div class="then">' + (Data.isAdmin ? 'Generate it in the Schedule tab.' : 'You will see your shifts here as soon as the organizer shares the schedule.') + '</div></div>';
-    h += weekStrip(p);
+    h += boardHome(m, p) + weekStrip(p) + deniedCard(p, 3);
     var sent = !!S.reqs[m.id], closed = S.meta && S.meta.requestsClosed, dl = S.meta && S.meta.deadline, left = '';
     if (dl) { var dd = Math.round((Date.parse(dl) - Date.parse(now.getFullYear() + '-' + E.pad(now.getMonth() + 1) + '-' + E.pad(now.getDate()))) / 86400000); left = dd < 0 ? 'deadline passed' : dd === 0 ? 'due today' : dd + (dd === 1 ? ' day left' : ' days left'); }
     h += '<div class="card homecard"><div class="row between"><h2>Your requests · ' + monthLabel(S.ym) + '</h2><span class="badge ' + (sent ? 'ok' : 'warn') + '">' + (sent ? 'Sent' : 'Not sent yet') + '</span></div>' +
       '<div class="herostats flat">' + (civil ? '<span><b>' + c.work + '</b> days</span><span><b>' + civTotal(rq) + '</b> hours</span>' : '<span><b>' + c.PTO + '</b> PTO</span><span><b>' + c.OFF + '</b> OFF</span><span><b>' + c.wish + '</b> wishes</span>') + '</div>' +
       (closed ? '<p class="hint">Requests are closed for this month.</p>' : dl ? '<p class="hint">Deadline <b>' + esc(dl) + '</b> · ' + left + '</p>' : '') +
       '<div class="row"><button class="btn primary" data-act="tab" data-t="requests">' + (sent ? 'Edit my requests' : 'Add my requests') + '</button>' + (S.shown ? '<button class="btn" data-act="homemonth">My month</button>' : '') + '</div></div>';
+    h += recapCard(p) + (S.shown && p >= 0 ? calendarCard() : '') + leaveCard();
     var hf = !civil && histFacts(m.id);
     if (hf) h += '<div class="card homecard"><h2>Last month, fairly</h2><div class="herostats flat"><span><b>' + hf.sat + '</b> Saturdays</span><span><b>' + hf.denied + '</b> day-off request' + (hf.denied === 1 ? '' : 's') + ' not granted</span></div><p class="hint">' +
       (hf.denied ? 'The planner gives your day-off requests a small boost this month. ' : '') + (hf.sat > hf.mean + 0.4 ? 'You worked more Saturdays than average, so it will try to give you fewer.' : hf.sat < hf.mean - 0.4 ? 'You worked fewer Saturdays than average, so you may get a few more.' : (hf.denied ? '' : 'Nothing to make up for. It keeps things even from month to month.')) + '</p></div>';
@@ -1811,19 +2324,26 @@ details.short .stack { margin-top: 8px; }
       h = '<div class="hero none"><div class="k">' + esc(m.name) + '</div><div class="big">No more shifts in ' + monthLabel(S.ym) + '</div>';
     }
     h += '<div class="herostats"><span><b>' + pp.credit + '</b> shifts</span><span><b>' + pp.hours + '</b> hours</span><span><b>' + pp.sat + '</b> Saturdays</span></div></div>';
-    return h;
+    return h + hoursCard(p);
   }
   function mineCalendar(p) {
-    var pr = S.pr, st = S.st, days = pr.days.filter(function (d) { return d.inMonth; });
+    var pr = S.pr, st = S.st, days = pr.days.filter(function (d) { return d.inMonth; }), m = S.cfg.members[p];
+    var own = m.id === S.me && !m.civil && Data.canWrite && S.pub && S.shown && JSON.stringify(S.shown.cells) === JSON.stringify(S.pub.cells);
+    var ch = {}; myChanges(m.id).forEach(function (it) { ch[it.d] = 1; });
+    var sw = {}; boardDocs('swap').forEach(function (x) { if ((x.status === 'pending' || x.status === 'accepted') && (x.from === m.id || x.to === m.id)) sw[x.date] = 1; });
     var cal = DOW.map(function (d) { return '<div class="h">' + d + '</div>'; }).join('');
     for (var b = 0; b < days[0].dow; b++) cal += '<div class="day blank"></div>';
     days.forEach(function (d) {
       if (!d.open) { cal += '<div class="day closed"><span class="n">' + dayNum(d.date) + '</span><small>' + (d.hol ? esc(d.hol.name) : 'Sunday') + '</small></div>'; return; }
       var s = st[p][d.i], nm = E.NAME[s];
-      cal += '<div class="day s-' + nm + (d.hol ? ' hol' : '') + (d.date === TODAY ? ' today' : '') + (d.date < TODAY ? ' past' : '') + '"><span class="n">' + dayNum(d.date) + '</span>' +
-        (s === 0 ? '<span class="off">OFF</span>' : '<span class="chip ' + nm + '">' + nm + '</span>' + (civH(p, d.date) && civH(p, d.date) < pr.norm.shiftH ? '<small class="hh">' + civH(p, d.date) + ' h</small>' : '')) + '</div>';
+      var cls = 'day s-' + nm + (d.hol ? ' hol' : '') + (d.date === TODAY ? ' today' : '') + (d.date < TODAY ? ' past' : '') + (ch[d.date] ? ' chg' : '') + (sw[d.date] ? ' swp' : '');
+      var inner = '<span class="n">' + dayNum(d.date) + '</span>' +
+        (s === 0 ? '<span class="off">OFF</span>' : '<span class="chip ' + nm + '">' + nm + '</span>' + (civH(p, d.date) && civH(p, d.date) < pr.norm.shiftH ? '<small class="hh">' + civH(p, d.date) + ' h</small>' : '')) +
+        (ch[d.date] ? '<small class="tagchg">changed</small>' : sw[d.date] ? '<small class="tagchg">swap asked</small>' : '');
+      var tap = own && (s === 1 || s === 2) && d.date >= TODAY;
+      cal += tap ? '<button class="' + cls + '" data-act="swapstart" data-d="' + d.date + '" aria-label="Change ' + fmtLong(d.date) + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
     });
-    return '<div class="cal mine">' + cal + '</div>';
+    return '<div class="cal mine">' + cal + '</div>' + (own ? '<p class="muted small" style="margin:6px 0 0">Tap one of your upcoming shifts to ask a colleague to swap or cover.</p>' : '');
   }
   function scheduleTab() {
     var pr = S.prBase, nm = pr.norm, cap = capacityFacts(pr), cfg = S.cfg;
@@ -1842,21 +2362,22 @@ details.short .stack { margin-top: 8px; }
     var bar = '';
     if (Data.isAdmin) {
       var pubSame = S.pub && S.draft && JSON.stringify(S.pub.cells) === JSON.stringify(S.draft.cells);
-      var items = S.shown ? ['<button data-act="wtxt">Copy for WhatsApp</button>', '<button data-act="csv">Download CSV</button>', '<button data-act="copy">Copy for Excel</button>'] : [];
+      var items = S.shown ? ['<button data-act="wtxt">Copy for WhatsApp</button>', '<button data-act="wimg">Share as image</button>', '<button data-act="csv">Download CSV</button>', '<button data-act="copy">Copy for Excel</button>'] : [];
       if (S.shown && local) items.push('<button data-act="slink">Copy schedule link</button>');
       if (S.draft && S.pub) items.push('<button data-act="discard" class="danger">Discard draft</button>');
       bar = '<div class="row actions">' +
         '<button class="btn primary" data-act="gen"' + (S.gen ? ' disabled' : '') + '>' + (S.draft ? 'Generate again' : 'Generate schedule') + '</button>' +
+        '<button class="btn" data-act="genvars"' + (S.gen ? ' disabled' : '') + '>Compare 3 options</button>' +
         (S.draft ? (S.confirmPublish ? '<button class="btn primary" data-act="publish2">Confirm: show to everyone</button><button class="btn ghost" data-act="cancelpub">Cancel</button>' : '<button class="btn" data-act="publish"' + (pubSame ? ' disabled' : '') + '>' + (S.pub ? 'Share changes with team' : 'Share with team') + '</button>') : '') +
         (items.length ? moreMenu(items) : '') +
         '<span class="grow"></span><span class="badge ' + (S.pub ? (pubSame ? 'ok' : 'warn') : '') + '">' + (S.pub ? (pubSame ? 'Shared with the team' : 'Draft differs from shared version') : S.draft ? 'Draft, only you can see it' : 'No schedule yet') + '</span></div>' +
         (S.gen ? '<div class="row"><div class="progress" id="genbar"><i style="width:' + Math.round(S.gen.progress * 100) + '%"></i></div><span class="muted small">Balancing…</span></div>' : '') +
         '<p class="muted small" style="margin:0">' + (local ? 'To send it to the team: "Copy schedule link" opens the schedule on their phone; "Copy for WhatsApp" gives plain text. ' : '') + 'Tap a cell in the Team view to change it by hand. Changed cells are pinned (dark corner) and stay when you generate again.</p>';
     } else if (S.pub) {
-      bar = '<div class="row actions"><button class="btn" data-act="wtxt">Copy for WhatsApp</button>' + moreMenu(['<button data-act="csv">Download CSV</button>', '<button data-act="copy">Copy for Excel</button>']) + '<span class="grow"></span><span class="badge ok">Shared ' + (S.pub.publishedAt ? new Date(S.pub.publishedAt).toLocaleDateString('en-GB') : '') + '</span></div>';
+      bar = '<div class="row actions"><button class="btn" data-act="wtxt">Copy for WhatsApp</button>' + moreMenu(['<button data-act="wimg">Share as image</button>', '<button data-act="csv">Download CSV</button>', '<button data-act="copy">Copy for Excel</button>']) + '<span class="grow"></span><span class="badge ok">Shared ' + (S.pub.publishedAt ? new Date(S.pub.publishedAt).toLocaleDateString('en-GB') : '') + '</span></div>';
     }
     var admin = Data.isAdmin;
-    var head = admin ? '<div class="card"><div class="stack">' + bar + facts + '</div></div>' : '';
+    var head = admin ? '<div class="card"><div class="stack">' + bar + facts + '</div></div>' + variantsCard() + inboxCard() + openShiftAdmin() : '';
     if (!S.shown) {
       var empty = '<div class="card empty"><h2>' + (admin ? 'No schedule for ' + monthLabel(S.ym) + ' yet' : 'The schedule for ' + monthLabel(S.ym) + ' is not ready yet') + '</h2><p class="hint">' + (admin ? 'Once everyone has filled in the Requests tab, press Generate schedule.' : 'Fill in your requests in the Requests tab meanwhile.') + '</p></div>';
       return head + empty + (admin ? '' : '<div class="card"><div class="stack">' + facts + '</div></div>');
@@ -1865,9 +2386,9 @@ details.short .stack { margin-top: 8px; }
     var views = '<div class="row viewbar"><div class="sub full"><button data-act="sview" data-v="mine" aria-pressed="' + mine + '">My month</button><button data-act="sview" data-v="team" aria-pressed="' + !mine + '">Team</button></div>' +
       (mine ? '<select id="sp" data-act="sp" aria-label="Show schedule of">' + cfg.members.map(function (m, k) { return '<option value="' + esc(m.id) + '"' + (k === p ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select>' : '') + '</div>';
     var main;
-    if (mine) main = '<div class="stack">' + views + mineCalendar(p) + '<div class="legend"><span><span class="chip AM">AM</span> ' + cfg.shifts.AM.start + '–' + cfg.shifts.AM.end + '</span><span><span class="chip PM">PM</span> ' + cfg.shifts.PM.start + '–' + cfg.shifts.PM.end + '</span><span><span class="chip PTO">PTO</span> leave</span></div></div>';
+    if (mine) main = '<div class="stack">' + views + mineCalendar(p) + swapSheet() + '<div class="legend"><span><span class="chip AM">AM</span> ' + cfg.shifts.AM.start + '–' + cfg.shifts.AM.end + '</span><span><span class="chip PM">PM</span> ' + cfg.shifts.PM.start + '–' + cfg.shifts.PM.end + '</span><span><span class="chip PTO">PTO</span> leave</span></div></div>';
     else main = '<div class="stack">' + views + (an ? summaryFacts(an) : '') + rosterGrid() + legend() + '</div>';
-    var out = (admin ? head : '') + (mine ? heroCard(p) : '') + '<div class="card">' + main + '</div>';
+    var out = (admin ? head : '') + (mine ? heroCard(p) : '') + '<div class="card">' + main + '</div>' + (mine ? deniedCard(p, 99) + (p === pIdxOf(S.me) ? calendarCard() : '') : '');
     if (!admin) out += (bar ? '<div class="card"><div class="stack">' + bar + '</div></div>' : '') + '<div class="card"><div class="stack">' + facts + '</div></div>';
     return out + (an ? issuesCard(an) : '');
   }
@@ -2300,12 +2821,73 @@ details.short .stack { margin-top: 8px; }
     gen: function () { closeMenu(); generate(); },
     csv: function () { downloadCsv(); },
     copy: function () { copyText(exportRows().map(function (r) { return r.join('\t'); }).join('\n')); },
+    swapstart: function (t) { S.tab = 'schedule'; S.schedView = 'mine'; S.sp = null; S.swap = { date: t.dataset.d }; render(); setTimeout(function () { var el = document.querySelector('.swapsheet'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30); },
+    swapclose: function () { S.swap = null; render(); },
+    swapsend: function (t) {
+      var me = meMember(), date = S.swap && S.swap.date, c = pubCtx(); if (!date || !c) return;
+      var o = swapOptions(me.id, date).filter(function (x) { return x.mid === t.dataset.q && x.type === t.dataset.t; })[0]; if (!o || o.res.bad.length) return;
+      var di = dayIdx(c.pr, date);
+      boardPut({ kind: 'swap', id: 's' + rid(), ym: S.ym, date: date, type: o.type, from: me.id, to: o.mid, fromShift: SH_NAME[c.st[pIdxOf(me.id)][di]], toShift: o.theirs, status: 'pending', at: new Date().toISOString() });
+      S.swap = null; render(); toast('Request sent to ' + nameOf(o.mid) + '. They will see it on Home.');
+    },
+    swapacc: function (t) {
+      var x = boardGet(t.dataset.id); if (!x || x.status !== 'pending') return;
+      if (swapStale(x)) { x.status = 'stale'; boardPut(x); render(); toast('The schedule changed since this request.'); return; }
+      if (lawDelta(swapMods(x)).bad.length) { toast('This swap would break a labour rule, so it cannot be accepted.'); return; }
+      x.status = 'accepted'; x.acceptedAt = new Date().toISOString(); boardPut(x); render(); toast('Accepted. The organizer will confirm it.');
+    },
+    swapdec: function (t) { var x = boardGet(t.dataset.id); if (!x) return; x.status = 'declined'; boardPut(x); render(); },
+    swapcancel: function (t) { var x = boardGet(t.dataset.id); if (!x) return; x.status = 'cancelled'; boardPut(x); render(); },
+    swapok: function (t) {
+      var x = boardGet(t.dataset.id); if (!x || x.status !== 'accepted') return;
+      if (swapStale(x)) { x.status = 'stale'; boardPut(x); render(); toast('The schedule changed since this request. It was closed.'); return; }
+      applyMods(swapMods(x)); x.status = 'approved'; x.approvedAt = new Date().toISOString(); boardPut(x); render(); toast('Swap approved and the schedule is updated.');
+    },
+    swapno: function (t) { var x = boardGet(t.dataset.id); if (!x) return; x.status = 'rejected'; boardPut(x); render(); },
+    oshpost: function (t) {
+      var date = t.dataset.d || ($('#osd') && $('#osd').value), sh = t.dataset.s || ($('#oss') && $('#oss').value); if (!date || !sh) return;
+      if (boardDocs('open').some(function (o) { return o.date === date && o.shift === sh && (o.status === 'open' || o.status === 'claimed'); })) { toast('That shift is already posted.'); return; }
+      boardPut({ kind: 'open', id: 'o' + rid(), ym: S.ym, date: date, shift: sh, status: 'open', at: new Date().toISOString() }); render(); toast('Posted. Use "Tell the team" to send a WhatsApp reminder.');
+    },
+    oshclose: function (t) { var o = boardGet(t.dataset.id); if (!o) return; o.status = 'closed'; boardPut(o); render(); },
+    oshtake: function (t) {
+      var o = boardGet(t.dataset.id), me = meMember(); if (!o || o.status !== 'open') { toast('Someone else took it already.'); render(); return; }
+      var el = openEligible(me.id, o); if (!el.ok) { toast('You cannot take this shift.'); return; }
+      o.status = 'claimed'; o.claimedBy = me.id; o.claimedAt = new Date().toISOString(); boardPut(o); render(); toast('Requested. The organizer will confirm.');
+    },
+    oshok: function (t) {
+      var o = boardGet(t.dataset.id); if (!o || o.status !== 'claimed') return;
+      var el = openEligible(o.claimedBy, o); if (!el.ok) { o.status = 'open'; o.claimedBy = null; boardPut(o); render(); toast('That person no longer fits. The shift is open again.'); return; }
+      applyMods([{ mid: o.claimedBy, date: o.date, v: SH_CODE[o.shift] }]); o.status = 'filled'; boardPut(o); render(); toast('Done. The schedule is updated.');
+    },
+    oshno: function (t) { var o = boardGet(t.dataset.id); if (!o) return; o.status = 'open'; o.claimedBy = null; boardPut(o); render(); },
+    chgseen: function () { var c = boardDocs('chg')[0]; try { localStorage.setItem('shiftplan:chgseen:' + S.ym, c ? c.at : new Date().toISOString()); } catch (e) { } render(); },
+    chgcopy: function () { if (S.chgMsg) copyText(S.chgMsg, 'Message copied. Paste it into WhatsApp.'); },
+    chgdismiss: function () { S.chgMsg = null; render(); },
+    icsdl: function () { var p = pIdxOf(S.sp || S.me); if (!S.shown || p < 0) return; saveBlob(new Blob([icsText(p)], { type: 'text/calendar' }), 'shifts-' + S.ym + '.ics'); toast('Calendar file saved. Open it to add the shifts.'); },
+    icscopy: function () { copyText(subUrl(), 'Link copied. Paste it where your calendar asks for a URL.'); },
+    wimg: function () { shareImage(); },
+    leavego: function (t) {
+      var a = S.ym.split('-'), b = t.dataset.ym.split('-'), n = (+b[0] - +a[0]) * 12 + (+b[1] - +a[1]);
+      if (n) changeMonth(n); S.tab = 'requests'; render();
+    },
+    genvars: function () { generateVariants(); },
+    varsclose: function () { S.vars = null; render(); },
+    usevar: function (t) {
+      var v = S.vars && S.vars.list[+t.dataset.i]; if (!v) return;
+      S.draft = { ym: S.ym, cells: v.cells, pins: (S.draft && S.draft.pins) || {}, status: 'draft', genAt: new Date().toISOString(), variant: v.k };
+      Data.setDoc('drafts/' + S.ym, S.draft).catch(function () { toast('Draft could not be saved. Check your access.'); });
+      S.vars = null; S.confirmPublish = false; recompute(); render(); toast(v.label + ' is now your draft. Share it when you are happy.');
+    },
     publish: function () { S.confirmPublish = true; render(); },
     cancelpub: function () { S.confirmPublish = false; render(); },
     publish2: function () {
+      var oldCells = S.pub ? clone(S.pub.cells) : null;
       var doc = { ym: S.ym, cells: clone(S.draft.cells), publishedAt: new Date().toISOString() };
       Data.setDoc('schedules/' + S.ym, doc).then(function () { toast('Published. Team members can now see ' + monthLabel(S.ym) + '.'); }).catch(function () { toast('Could not share. Only the organizer can.'); });
-      S.pub = doc; S.confirmPublish = false; recompute(); render();
+      S.pub = doc; S.confirmPublish = false;
+      if (oldCells) { var ch = recordChanges(oldCells, doc.cells); if (ch.length) toast('Published. ' + ch.length + ' shift' + (ch.length === 1 ? '' : 's') + ' changed. A message for the team is ready.'); }
+      recompute(); render();
     },
     discard: function () { Data.delDoc('drafts/' + S.ym).catch(function () { }); S.draft = null; recompute(); render(); },
     cell: function (t, e) { e.stopPropagation(); openMenu(t); },
