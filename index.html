@@ -504,6 +504,27 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .splash .bar i { animation: none; width: 100%; } }
 @media (min-width: 900px) { main:has(.homehead) > .hero { margin-bottom: 14px; } }
 
+/* ===== smart preferences ===== */
+.cal:not(.mine) .day { touch-action: pan-y; user-select: none; -webkit-user-select: none; position: relative; }
+.day.painting { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--accent-soft); }
+.heat { position: absolute; left: 50%; bottom: 5px; width: 18px; height: 4px; margin-left: -9px; border-radius: 3px; display: block; }
+.heat.h-ok { background: var(--pto-solid); } .heat.h-under { background: #e0a03a; } .heat.h-low { background: var(--off); }
+.heatleg { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.heatleg .heat { position: static; display: inline-block; margin: 0 6px 1px 0; vertical-align: middle; }
+.heatleg em { font-style: normal; flex-basis: 100%; }
+.star { position: absolute; top: 3px; right: 4px; font-style: normal; font-size: 12px; color: #d89a12; line-height: 1; }
+.pvlist .star { position: static; }
+.field.prio { display: flex; flex-direction: column; gap: 2px; }
+details.short { border-top: 1px solid var(--line); padding-top: 8px; }
+details.short summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+details.short .stack { margin-top: 8px; }
+.pvsum { display: inline-block; padding: 6px 12px; border-radius: 12px; font-size: 14px; margin: 4px 0 8px; }
+.pvsum.ok { background: var(--good-bg); color: var(--good); } .pvsum.warn { background: var(--warn-bg); color: var(--warn); }
+.pvlist { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pvlist li { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.pvlist li.ok .mk { color: var(--good); font-weight: 800; } .pvlist li.bad .mk { color: var(--bad); font-weight: 800; }
+.pvlist li.bad { background: var(--bad-bg); }
+
 </style>
 </head>
 <body>
@@ -580,6 +601,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       limits: { maxWeek: 5, maxConsec: 5, restH: 11, maxSat: 0 },
       openHol: { newyear: true, dec24: true, dec25: true },
       offAllowance: 4,
+      prioTokens: 2,
       pin: false,
       reqView: 'anon'
     };
@@ -589,6 +611,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     return {
       days: r.days || {},
       hours: r.hours || {},
+      prio: r.prio || {},
       shiftPref: typeof r.shiftPref === 'number' ? r.shiftPref : 0,
       satPref: typeof r.satPref === 'number' ? r.satPref : 0,
       wkOff: r.wkOff || [],
@@ -638,7 +661,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   var STATE = { OFF: 0, AM: 1, PM: 2, PTO: 3 };
   var NAME = ['OFF', 'AM', 'PM', 'PTO'];
 
-  function buildProblem(cfg, ym, reqs, draft, ctxCells) {
+  function buildProblem(cfg, ym, reqs, draft, ctxCells, hist) {
     reqs = reqs || {};
     var days = buildDays(cfg, ym);
     var nm = monthNorm(cfg, ym, days);
@@ -649,7 +672,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       startH: [0, hm(cfg.shifts.AM.start), hm(cfg.shifts.PM.start), 0],
       endH: [0, hm(cfg.shifts.AM.end), hm(cfg.shifts.PM.end), 0],
       wAM: cfg.dropFirst === 'PM' ? 1.4 : 1, wPM: cfg.dropFirst === 'AM' ? 1.4 : 1,
-      civil: [], fixed: [], offReq: [], wish: [], wkOff: [], satPref: [], share: [], reqs: [], ptoCount: [],
+      civil: [], offW: [], wishW: [], satBias: [], fixed: [], offReq: [], wish: [], wkOff: [], satPref: [], share: [], reqs: [], ptoCount: [],
       pinned: [], free: [], wkOpen: new Int16Array(nW), wkTarget: new Float64Array(nW),
       bufCap: new Int16Array(nW), bufCred: new Float64Array(nW), ignoredPto: []
     };
@@ -663,6 +686,13 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     cfg.members.forEach(function (mem, p) {
       var rq = normReq(reqs[mem.id]); pr.reqs.push(rq);
       var fx = new Int8Array(N).fill(-1), off = new Uint8Array(N), wish = new Uint8Array(N);
+      var offW = new Float64Array(N).fill(1), wishW = new Float64Array(N).fill(1);
+      var hh = hist && hist[mem.id], credit = hh ? Math.min(0.12, 0.04 * (hh.denied || 0)) : 0;
+      var hs = hist ? Object.keys(hist).map(function (k) { return hist[k].sat || 0; }) : [];
+      var hmean = hs.length ? hs.reduce(function (x, y) { return x + y; }, 0) / hs.length : 0;
+      pr.satBias.push(hh ? Math.max(-1, Math.min(1, 0.5 * ((hh.sat || 0) - hmean))) : 0);
+      var prioOk = {}, pk = Object.keys(rq.prio || {}).filter(function (k) { return rq.prio[k] && k.indexOf(ym) === 0 && /^(OFF|POFF|PAM|PPM)$/.test(rq.days[k] || ''); }).sort();
+      pk.slice(0, Math.max(0, cfg.prioTokens === undefined ? 2 : cfg.prioTokens)).forEach(function (k) { prioOk[k] = 1; });
       var pto = 0, pins = 0, free = [], civil = !!mem.civil; pr.civil.push(civil);
       var cells = (draft && draft.cells && draft.cells[mem.id]) || {};
       var pin = (draft && draft.pins && draft.pins[mem.id]) || {};
@@ -683,6 +713,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
           continue;
         }
         if (r === 'PTO') { fx[i] = 3; pto++; continue; }
+        var pw = prioOk[d.date] ? 1 : 0;
+        offW[i] = Math.min(1.15, (pw ? 1.15 : 1) * (1 + credit)); wishW[i] = pw ? 5 : 1;
         if (r === 'OFF') off[i] = 1;
         else if (r === 'POFF') wish[i] = 1;
         else if (r === 'PAM') wish[i] = 2;
@@ -692,6 +724,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         }
         free.push(i);
       }
+      pr.offW.push(offW); pr.wishW.push(wishW);
       pr.fixed.push(fx); pr.offReq.push(off); pr.wish.push(wish); pr.free.push(free);
       var mask = 0; (rq.wkOff || []).forEach(function (x) { mask |= (1 << x); });
       pr.wkOff.push(mask); pr.satPref.push(rq.satPref);
@@ -723,8 +756,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
           W++; wkCred[d.wk]++;
           if (s === 2) PM++;
           var w = wish[i];
-          if (w === 1 || (w === 2 && s === 2) || (w === 3 && s === 1)) { cost += 20; unmet++; }
-          if (off[i]) offViol++;
+          if (w === 1 || (w === 2 && s === 2) || (w === 3 && s === 1)) { cost += 20 * pr.wishW[p][i]; unmet++; }
+          if (off[i]) offViol += pr.offW[p][i];
           if (wk & (1 << d.dow)) { cost += 8; unmet += 0.5; }
           if (d.sat) {
             sat++;
@@ -745,7 +778,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       if (pr.wkOpen[k] > 0) { var dv = wkCred[k] - pr.wkTarget[k]; cost += 12 * dv * dv; }
     }
     var sd = PM - pr.share[p] * W;
-    cost += 9 * sd * sd + 20 * sat * sat + 450 * offViol * offViol + 6 * unmet * unmet;
+    cost += 9 * sd * sd + 20 * sat * sat + 40 * pr.satBias[p] * sat + 450 * offViol * offViol + 6 * unmet * unmet;
     return cost;
   }
   function dayCost(pr, i, st) {
@@ -1224,6 +1257,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 
   /* ---------------- state ---------------- */
   var S = {
+    hist: null, histKey: '', prev: null, prevTok: 0, prio: false, noClickUntil: 0,
     tab: 'home', who: false, pinFlow: null, theme: 'auto', sub: 'mine', setSub: 'setup', ym: E.addMonths(ymNow(), 1), cfg: E.defaultConfig(), cfgSaved: false, cfgEdit: null, dirty: false,
     reqs: {}, meta: null, draft: null, pub: null, ctx: null, me: null, tool: 'OFF', gen: null, menu: null,
     prBase: null, pr: null, st: null, an: null, shown: null, unsubs: [], loaded: false, slow: false,
@@ -1252,6 +1286,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (d.dropFirst) o.dropFirst = d.dropFirst;
     if (typeof d.offAllowance === 'number') o.offAllowance = d.offAllowance;
     if (typeof d.pin === 'boolean') o.pin = d.pin;
+    if (typeof d.prioTokens === 'number') o.prioTokens = d.prioTokens;
     if (d.reqView === 'anon' || d.reqView === 'none') o.reqView = d.reqView;
     return o;
   }
@@ -1261,10 +1296,40 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     Data.watchDoc('config/main', function (d) {
       S.cfgSaved = !!d; S.cfg = mergeCfg(d); S.loaded = true;
       if (!S.dirty) S.cfgEdit = clone(S.cfg);
+      ensureHist().then(function () { recompute(); softRender(); });
       if (!S.me || !S.cfg.members.some(function (m) { return m.id === S.me; })) { S.me = S.cfg.members[0].id; S.meChosen = false; }
       recompute(); softRender();
     });
     setTimeout(function () { if (!S.loaded) { S.slow = true; softRender(); } }, 10000);
+  }
+
+  /* last month's outcome: feeds fairness (denied day-off requests, Saturdays worked) */
+  async function ensureHist() {
+    var key = S.ym + '|' + S.cfg.members.map(function (m) { return m.id; }).join(',');
+    if (S.histKey === key) return;
+    S.histKey = key;
+    try {
+      var prev = E.addMonths(S.ym, -1);
+      var sch = await Data.getDoc('schedules/' + prev);
+      if (!sch && Data.isAdmin) sch = await Data.getDoc('drafts/' + prev);
+      if (!sch || !sch.cells) { S.hist = null; return; }
+      var ids = S.cfg.members.map(function (m) { return m.id; });
+      var docs = await Promise.all(ids.map(function (id) { return Data.getDoc('requests/' + prev + '_' + id).catch(function () { return null; }); }));
+      var h = {};
+      ids.forEach(function (id, k) {
+        var cells = sch.cells[id] || {}, rq = E.normReq(docs[k]), denied = 0, sat = 0;
+        Object.keys(rq.days).forEach(function (d) { if (rq.days[d] === 'OFF' && cells[d] && cells[d] !== 'OFF' && cells[d] !== 'PTO') denied++; });
+        Object.keys(cells).forEach(function (d) { if ((cells[d] === 'AM' || cells[d] === 'PM') && E.dowMon0(d) === 5) sat++; });
+        h[id] = { denied: denied, sat: sat };
+      });
+      S.hist = h;
+    } catch (e) { S.histKey = ''; }
+  }
+  function histFacts(mid) {
+    if (!S.hist || !S.hist[mid]) return null;
+    var vals = Object.keys(S.hist).filter(function (k) { return !S.cfg.members.some(function (m) { return m.id === k && m.civil; }); }).map(function (k) { return S.hist[k].sat; });
+    var mean = vals.length ? vals.reduce(function (x, y) { return x + y; }, 0) / vals.length : 0;
+    return { denied: S.hist[mid].denied, sat: S.hist[mid].sat, mean: mean };
   }
   function subscribeMonth() {
     S.unsubs.forEach(function (u) { if (u) u(); }); S.unsubs = [];
@@ -1274,19 +1339,20 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     S.unsubs.push(Data.watchDoc('schedules/' + ym, function (d) { if (S.ym !== ym) return; S.pub = d; recompute(); softRender(); }));
     if (Data.isAdmin) S.unsubs.push(Data.watchDoc('drafts/' + ym, function (d) { if (S.ym !== ym) return; S.draft = d; recompute(); softRender(); }));
     if (Data.cloud) Data.sync(false);
+    if (S.loaded) ensureHist().then(function () { recompute(); softRender(); });
   }
   function changeMonth(n) {
-    S.ym = E.addMonths(S.ym, n); S.reqs = {}; S.meta = null; S.draft = null; S.pub = null; S.ctx = null; S.confirmPublish = false; S.menu = null;
+    S.ym = E.addMonths(S.ym, n); S.hist = null; S.histKey = ''; S.prev = null; S.reqs = {}; S.meta = null; S.draft = null; S.pub = null; S.ctx = null; S.confirmPublish = false; S.menu = null;
     recompute(); render(); subscribeMonth();
   }
 
   /* ---------------- derived data ---------------- */
   function recompute() {
     var cfg = S.cfg;
-    S.prBase = E.buildProblem(cfg, S.ym, S.reqs, null, null);
+    S.prBase = E.buildProblem(cfg, S.ym, S.reqs, null, null, S.hist);
     S.shown = Data.isAdmin ? (S.draft || S.pub) : S.pub;
     if (S.shown) {
-      S.pr = E.buildProblem(cfg, S.ym, S.reqs, S.shown, S.ctx);
+      S.pr = E.buildProblem(cfg, S.ym, S.reqs, S.shown, S.ctx, S.hist);
       S.st = E.fromCells(S.pr, S.shown.cells);
       S.an = E.analyze(S.pr, S.st);
     } else { S.pr = null; S.st = null; S.an = null; }
@@ -1321,7 +1387,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       var prevDoc = (await Data.getDoc('schedules/' + prev)) || (Data.isAdmin ? await Data.getDoc('drafts/' + prev) : null);
       S.ctx = prevDoc ? prevDoc.cells : null;
       var base = S.draft ? { cells: S.draft.cells, pins: S.draft.pins || {} } : null;
-      var pr = E.buildProblem(S.cfg, S.ym, S.reqs, base, S.ctx);
+      await ensureHist();
+      var pr = E.buildProblem(S.cfg, S.ym, S.reqs, base, S.ctx, S.hist);
       var restarts = 5, iters = 300000, seed = (Date.now() % 100000) + 1, best = null;
       for (var r = 0; r < restarts; r++) {
         var sol = new E.Solver(pr, seed * 31 + r * 977, iters);
@@ -1428,8 +1495,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
   async function requestMessage() {
     var rq = E.normReq(S.reqs[S.me]), m = S.cfg.members.filter(function (x) { return x.id === S.me; })[0] || { name: S.me };
-    var days = {}, hrsOut = {}; Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0) { days[k] = rq.days[k]; if (rq.hours[k] > 0) hrsOut[k] = rq.hours[k]; } });
-    var code = await pack({ t: 'req', ym: S.ym, mid: S.me, name: m.name, rq: { days: days, hours: hrsOut, shiftPref: rq.shiftPref, satPref: rq.satPref, wkOff: rq.wkOff, note: rq.note } });
+    var days = {}, hrsOut = {}, prioOut = {}; Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0) { days[k] = rq.days[k]; if (rq.hours[k] > 0) hrsOut[k] = rq.hours[k]; if (rq.prio[k] && PRIO_TYPES.test(rq.days[k])) prioOut[k] = true; } });
+    var code = await pack({ t: 'req', ym: S.ym, mid: S.me, name: m.name, rq: { days: days, hours: hrsOut, prio: prioOut, shiftPref: rq.shiftPref, satPref: rq.satPref, wkOff: rq.wkOff, note: rq.note } });
     var sp = SHIFT_PREF.filter(function (x) { return x[0] === rq.shiftPref; })[0], sat = SAT_PREF.filter(function (x) { return x[0] === rq.satPref; })[0];
     var L = ['Shift requests · ' + m.name + ' · ' + monthLabel(S.ym)];
     var parts = [['PTO', 'PTO'], ['OFF', 'OFF'], ['PAM', 'Morning wish'], ['PPM', 'Evening wish'], ['CAM', 'Works mornings'], ['CPM', 'Works evenings'], ['CANY', 'Works (either shift)']].map(function (x) { var d = listDays({ days: days }, x[0]); return d ? x[1] + ': ' + d : ''; }).filter(Boolean);
@@ -1453,7 +1520,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       var rq = E.normReq(o.rq), days = {};
       Object.keys(rq.days).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && VALID[rq.days[k]] && k.indexOf(o.ym) === 0) days[k] = rq.days[k]; });
       var hrs = {}; Object.keys(days).forEach(function (k) { var hv = +(rq.hours || {})[k]; if (hv >= 1 && hv <= 12 && /^C/.test(days[k])) hrs[k] = hv; });
-      var doc = { month: o.ym, mid: m.id, days: days, hours: hrs, shiftPref: Math.max(-2, Math.min(2, rq.shiftPref | 0)), satPref: Math.max(-1, Math.min(1, rq.satPref | 0)),
+      var prs = {}; Object.keys(days).forEach(function (k) { if ((rq.prio || {})[k] && PRIO_TYPES.test(days[k])) prs[k] = true; });
+      var doc = { month: o.ym, mid: m.id, days: days, hours: hrs, prio: prs, shiftPref: Math.max(-2, Math.min(2, rq.shiftPref | 0)), satPref: Math.max(-1, Math.min(1, rq.satPref | 0)),
         wkOff: (rq.wkOff || []).filter(function (x) { return x >= 0 && x <= 5; }), note: String(rq.note || '').slice(0, 500), updatedAt: new Date().toISOString() };
       await Data.setDoc('requests/' + o.ym + '_' + m.id, doc);
       ok.push(m.name); if (o.ym !== S.ym) other[o.ym] = 1;
@@ -1646,6 +1714,9 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       '<div class="herostats flat">' + (civil ? '<span><b>' + c.work + '</b> days</span><span><b>' + civTotal(rq) + '</b> hours</span>' : '<span><b>' + c.PTO + '</b> PTO</span><span><b>' + c.OFF + '</b> OFF</span><span><b>' + c.wish + '</b> wishes</span>') + '</div>' +
       (closed ? '<p class="hint">Requests are closed for this month.</p>' : dl ? '<p class="hint">Deadline <b>' + esc(dl) + '</b> · ' + left + '</p>' : '') +
       '<div class="row"><button class="btn primary" data-act="tab" data-t="requests">' + (sent ? 'Edit my requests' : 'Add my requests') + '</button>' + (S.shown ? '<button class="btn" data-act="homemonth">My month</button>' : '') + '</div></div>';
+    var hf = !civil && histFacts(m.id);
+    if (hf) h += '<div class="card homecard"><h2>Last month, fairly</h2><div class="herostats flat"><span><b>' + hf.sat + '</b> Saturdays</span><span><b>' + hf.denied + '</b> day-off request' + (hf.denied === 1 ? '' : 's') + ' not granted</span></div><p class="hint">' +
+      (hf.denied ? 'The planner gives your day-off requests a small boost this month. ' : '') + (hf.sat > hf.mean + 0.4 ? 'You worked more Saturdays than average, so it will try to give you fewer.' : hf.sat < hf.mean - 0.4 ? 'You worked fewer Saturdays than average, so you may get a few more.' : (hf.denied ? '' : 'Nothing to make up for. It keeps things even from month to month.')) + '</p></div>';
     var n = S.cfg.members.length, got = S.cfg.members.filter(function (x) { return S.reqs[x.id]; }).length;
     var teamAv = Data.isAdmin ? S.cfg.members.map(function (x) { return '<span class="avw' + (S.reqs[x.id] ? ' ok' : '') + '" title="' + esc(x.name) + (S.reqs[x.id] ? ' · sent' : ' · not yet') + '">' + av(x, 'md') + '<em></em></span>'; }).join('')
       : S.cfg.members.map(function (x, k) { return '<span class="pip' + (k < got ? ' on' : '') + '"></span>'; }).join('');
@@ -1872,6 +1943,88 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
 
   /* ---- requests tab ---- */
+
+  /* ---------------- smarter preferences ---------------- */
+  var PRIO_TYPES = /^(OFF|POFF|PAM|PPM)$/;
+  function prioMax() { return S.cfg.prioTokens === undefined ? 2 : S.cfg.prioTokens; }
+  function prioUsed(rq) { return Object.keys(rq.prio || {}).filter(function (k) { return rq.prio[k] && k.indexOf(S.ym) === 0 && PRIO_TYPES.test(rq.days[k] || ''); }).length; }
+  function applyMark(rq, dt, tool) {
+    if (tool === 'CLR') { delete rq.days[dt]; delete rq.hours[dt]; delete rq.prio[dt]; return; }
+    var chr = S.civHrs || 8; rq.days[dt] = tool;
+    if (/^C/.test(tool) && chr < 8) rq.hours[dt] = chr; else delete rq.hours[dt];
+    if (S.prio && PRIO_TYPES.test(tool) && (rq.prio[dt] || prioUsed(rq) < prioMax())) rq.prio[dt] = true;
+    else { if (S.prio && PRIO_TYPES.test(tool) && !rq.prio[dt]) toast('No priority requests left this month.'); delete rq.prio[dt]; }
+  }
+  function demandMap() {
+    var pr = S.prBase, out = {};
+    pr.days.forEach(function (d) {
+      if (!d.inMonth || !d.open) return;
+      var av = 0, off = 0;
+      S.cfg.members.forEach(function (m, i) {
+        if (m.id === S.me) return;
+        var v = pr.reqs[i].days[d.date];
+        if (m.civil) { if (v === 'CAM' || v === 'CPM' || v === 'CANY') av++; } else if (v === 'OFF' || v === 'PTO') off++; else av++;
+      });
+      var c = d.cov, tgt = c.iAM + c.iPM, mn = c.mAM + c.mPM;
+      out[d.date] = { off: off, lvl: av < mn ? 'low' : av < tgt ? 'under' : 'ok' };
+    });
+    return out;
+  }
+  function prioPicker(rq) {
+    var max = prioMax(); if (!max) return '';
+    return '<div class="field prio"><label class="switch"><input type="checkbox" data-act="prioflag"' + (S.prio ? ' checked' : '') + '><span><b>★ Priority</b> for the next requests <small class="muted">(' + (max - prioUsed(rq)) + ' of ' + max + ' left this month)</small></span></label><span class="muted small">A priority day off or shift wish wins when it clashes with a teammate’s.</span></div>';
+  }
+  function shortcutsBlock() {
+    return '<details class="short"><summary>Shortcuts</summary><div class="stack"><div><span class="lab">Apply the selected type to every…</span><div class="seg wrap">' +
+      DOW.slice(0, 6).map(function (n, i) { return '<button data-act="everyday" data-v="' + i + '">' + n + '</button>'; }).join('') + '</div></div>' +
+      '<div class="row"><button class="btn small" data-act="copyprev">Copy last month’s requests</button><button class="btn small ghost" data-act="clearall">Clear this month</button></div>' +
+      '<span class="muted small">“Copy last month” matches the same weekday of the same week (2nd Tuesday to 2nd Tuesday). Leave is not copied.</span></div></details>';
+  }
+  async function runPreview() {
+    var tok = ++S.prevTok; S.prev = { running: true, progress: 0 }; render();
+    try {
+      await ensureHist();
+      var pr = E.buildProblem(S.cfg, S.ym, S.reqs, null, S.ctx, S.hist), best = null, restarts = 2, iters = 120000, seed = (Date.now() % 100000) + 1;
+      for (var r = 0; r < restarts; r++) {
+        var sol = new E.Solver(pr, seed * 17 + r * 131, iters);
+        while (!sol.done()) {
+          sol.step(8000); if (tok !== S.prevTok) return;
+          var bar = $('#prevbar i'); if (bar) bar.style.width = Math.round((r + sol.progress()) / restarts * 100) + '%';
+          await sleep();
+        }
+        var c = E.totalCost(pr, sol.best);
+        if (!best || c < best.cost) best = { st: sol.best.map(function (x) { return Int8Array.from(x); }), cost: c };
+      }
+      if (tok !== S.prevTok) return;
+      var p = S.cfg.members.findIndex ? S.cfg.members.findIndex(function (m) { return m.id === S.me; }) : 0, rq = pr.reqs[p], idx = {};
+      pr.days.forEach(function (d) { idx[d.date] = d.i; });
+      var items = [], sat = 0, work = 0;
+      Object.keys(rq.days).sort().forEach(function (k) {
+        if (k.indexOf(S.ym) !== 0 || idx[k] === undefined) return;
+        var t = rq.days[k], s = best.st[p][idx[k]], ok, label, why = '';
+        if (t === 'OFF') { ok = s === 0; label = 'day off'; why = ok ? '' : ' · the team needs your shift'; }
+        else if (t === 'POFF') { ok = s === 0; label = 'would rather be off'; }
+        else if (t === 'PAM') { ok = s !== 2; label = 'morning wish'; }
+        else if (t === 'PPM') { ok = s !== 1; label = 'evening wish'; }
+        else return;
+        items.push({ date: k, ok: ok, text: label + why, prio: !!rq.prio[k] });
+      });
+      pr.days.forEach(function (d) { var s = best.st[p][d.i]; if (d.inMonth && (s === 1 || s === 2)) { work++; if (d.sat) sat++; } });
+      S.prev = { items: items, sat: sat, work: work };
+    } catch (e) { S.prev = null; toast('Preview failed: ' + (e && e.message ? e.message : e)); }
+    render();
+  }
+  function previewCard() {
+    var P = S.prev, h = '<div class="card"><div class="row between"><h2>How will it go?</h2><button class="btn small" data-act="preview"' + (P && P.running ? ' disabled' : '') + '>' + (P && P.items ? 'Run again' : 'Preview') + '</button></div>' +
+      '<p class="hint">Runs the planner on everyone’s current requests and shows which of yours would be granted. It is an estimate: the final schedule can differ.</p>';
+    if (P && P.running) h += '<div class="progress" id="prevbar"><i style="width:' + Math.round((P.progress || 0) * 100) + '%"></i></div>';
+    else if (P && P.items) {
+      var ok = P.items.filter(function (x) { return x.ok; }).length;
+      h += (P.items.length ? '<div class="pvsum ' + (ok === P.items.length ? 'ok' : 'warn') + '"><b>' + ok + ' of ' + P.items.length + '</b> would be granted</div><ul class="pvlist">' + P.items.map(function (x) { return '<li class="' + (x.ok ? 'ok' : 'bad') + '"><span class="mk">' + (x.ok ? '✓' : '✗') + '</span><b>' + fmtLong(x.date) + '</b> ' + esc(x.text) + (x.prio ? ' <i class="star">★</i>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="muted">You have no day-off or shift requests to check yet.</p>') +
+        '<p class="muted small">You would work ' + P.work + ' shifts, ' + P.sat + ' of them on Saturday.</p>';
+    }
+    return h + '</div>';
+  }
   function memberSelect() {
     if (priv()) return meChip();
     return '<div class="field"><label for="me">Requests for</label><select id="me" data-act="me">' + S.cfg.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === S.me ? ' selected' : '') + '>' + esc(m.name) + (m.civil ? ' (civil)' : '') + '</option>'; }).join('') + '</select></div>';
@@ -1899,15 +2052,16 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       '<button class="tool t-RANGE" data-act="range" aria-pressed="' + S.rangeMode + '" title="Apply the selected type to several days: tap the first day, then the last"><b>Range</b><small>' + (S.rangeMode ? (S.anchor ? 'now tap the last day' : 'tap the first day') : 'several days at once') + '</small></button>';
     var cal = DOW.map(function (d) { return '<div class="h">' + d + '</div>'; }).join('');
     for (var b = 0; b < days[0].dow; b++) cal += '<div class="day blank"></div>';
+    var heat = (!civil && !hideOthers()) ? demandMap() : null;
     days.forEach(function (d) {
       var v = rq.days[d.date];
       if (!d.open) { cal += '<div class="day closed"><span class="n">' + dayNum(d.date) + '</span><small>' + (d.hol ? esc(d.hol.name) : 'Sunday') + '</small></div>'; return; }
       var t = TOOLS.filter(function (x) { return x.k === v; })[0];
-      cal += '<button class="day' + (v ? ' on-' + v : '') + (d.hol ? ' hol' : '') + (S.rangeMode && S.anchor === d.date ? ' anchor' : '') + (d.date === TODAY ? ' today' : '') + '" data-act="day" data-d="' + d.date + '"' + (can ? '' : ' disabled') + '><span class="n">' + dayNum(d.date) + '</span>' + (d.hol ? '<small class="muted">' + esc(d.hol.name) + '</small>' : '') + (t ? '<span class="chip ' + t.chip + '">' + t.short + '</span>' : '') + (t && /^C/.test(v) && rq.hours[d.date] > 0 && rq.hours[d.date] < 8 ? '<small class="hh">' + rq.hours[d.date] + ' h</small>' : '') + '</button>';
+      cal += '<button class="day' + (v ? ' on-' + v : '') + (d.hol ? ' hol' : '') + (S.rangeMode && S.anchor === d.date ? ' anchor' : '') + (d.date === TODAY ? ' today' : '') + '" data-act="day" data-d="' + d.date + '"' + (can ? '' : ' disabled') + '><span class="n">' + dayNum(d.date) + '</span>' + (d.hol ? '<small class="muted">' + esc(d.hol.name) + '</small>' : '') + (t ? '<span class="chip ' + t.chip + '">' + t.short + '</span>' : '') + (t && /^C/.test(v) && rq.hours[d.date] > 0 && rq.hours[d.date] < 8 ? '<small class="hh">' + rq.hours[d.date] + ' h</small>' : '') + (v && rq.prio[d.date] && PRIO_TYPES.test(v) ? '<i class="star">★</i>' : '') + (heat && heat[d.date] ? '<i class="heat h-' + heat[d.date].lvl + '" title="' + (heat[d.date].off ? heat[d.date].off + ' teammate' + (heat[d.date].off > 1 ? 's' : '') + ' already off' : 'nobody else is off') + '"></i>' : '') + '</button>';
     });
     html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<span class="offmeter">' + (civil ? 'Days you work: <b>' + (counts.CAM + counts.CPM + counts.CANY) + '</b> · <b>' + civTotal(rq) + ' h</b>' : 'OFF days: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested') + '</span></div></div>';
-    var hint = civil ? 'Pick the shift and how many hours you work, then tap the days. Everything you mark is planned exactly as you ask; days you leave empty are days off.' : S.rangeMode ? (S.anchor ? 'Now tap the last day of the range.' : 'Tap the first day of the range.') : 'Choose a type, then tap the days. Tap a marked day again to remove it.';
-    html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + (civil ? '' : ' PTO is always kept; OFF is granted when coverage allows; Morning and Evening are wishes.') + '</p><div class="stack"><div class="tools">' + tools + '</div>' + (civil ? hoursPicker() : '') + '<div class="cal">' + cal + '</div></div></div>';
+    var hint = civil ? 'Pick the shift and how many hours you work, then tap or drag across the days. Everything you mark is planned exactly as you ask; days you leave empty are days off.' : S.rangeMode ? (S.anchor ? 'Now tap the last day of the range.' : 'Tap the first day of the range.') : 'Choose a type, then tap the days, or drag across several. Tap a marked day again to remove it.';
+    html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + (civil ? '' : ' PTO is always kept; OFF is granted when coverage allows; Morning and Evening are wishes.') + '</p><div class="stack"><div class="tools">' + tools + '</div>' + (civil ? hoursPicker() : prioPicker(rq)) + '<div class="cal">' + cal + '</div>' + (heat ? '<div class="heatleg"><span><i class="heat h-ok"></i>plenty of cover</span><span><i class="heat h-under"></i>getting tight</span><span><i class="heat h-low"></i>crowded</span><em>based on teammates’ requests, no names</em></div>' : '') + shortcutsBlock() + '</div></div>' + (civil ? '' : previewCard());
     var dis = can ? '' : ' disabled';
     if (Data.mode === 'local' && !Data.isAdmin) html += '<div class="card"><h2>Send your requests</h2><p class="hint">When you are done, copy your requests and paste them in the team WhatsApp chat (or send them privately to the organizer). The organizer imports them in one click.</p><div class="row"><button class="btn primary" data-act="reqcode">Copy my requests for WhatsApp</button><button class="btn" data-act="role" data-r="organizer">I am the organizer</button></div></div>';
     if (civil) return html;
@@ -2052,6 +2206,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       '<div class="field"><label for="mw">Max shifts per week</label><input id="mw" type="number" min="3" max="6" data-cfg="limits.maxWeek" data-num="1" value="' + c.limits.maxWeek + '"' + dis + '></div>' +
       '<div class="field"><label for="mc">Max days in a row</label><input id="mc" type="number" min="3" max="6" data-cfg="limits.maxConsec" data-num="1" value="' + c.limits.maxConsec + '"' + dis + '></div>' +
       '<div class="field"><label for="ms">Max Saturdays per person per month</label><input id="ms" type="number" min="0" max="5" data-cfg="limits.maxSat" data-num="1" value="' + (c.limits.maxSat || 0) + '"' + dis + '><span class="muted small">0 means no limit. Does not apply to civil contracts.</span></div>' +
+      '<div class="field"><label for="pt">Priority requests per person per month</label><input id="pt" type="number" min="0" max="5" data-cfg="prioTokens" data-num="1" value="' + (c.prioTokens === undefined ? 2 : c.prioTokens) + '"' + dis + '><span class="muted small">Starred requests win clashes. 0 turns it off.</span></div>' +
       '<div class="field"><label for="oa">Suggested day-off requests per month</label><input id="oa" type="number" min="0" max="10" data-cfg="offAllowance" data-num="1" value="' + c.offAllowance + '"' + dis + '></div></div></div>';
     var y = +S.ym.slice(0, 4), hols = E.holidays(y).filter(function (x) { return E.dowMon0(x.date) !== 6; });
     h += '<div class="card"><h2>Public holidays ' + y + '</h2><p class="hint">Holidays on Sunday are skipped. Tick the days your team works. Working a holiday needs consent and gives that person another day off in the same month, so check with HR before ticking.</p><table class="plain"><thead><tr><th>Holiday</th><th>Date</th><th>Team works</th></tr></thead><tbody>' +
@@ -2126,7 +2281,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   function updateReq(mut, noRender) {
     if (!canEditReq()) { toast('Requests are read-only for you right now.'); return; }
     var cur = clone(E.normReq(S.reqs[S.me]));
-    mut(cur); cur.month = S.ym; cur.mid = S.me; cur.updatedAt = new Date().toISOString();
+    mut(cur); cur.month = S.ym; cur.mid = S.me; cur.updatedAt = new Date().toISOString(); S.prevTok++; S.prev = null;
     S.reqs[S.me] = cur; recompute();
     if (!noRender) render();
     queueSave('requests/' + S.ym + '_' + S.me, cur);
@@ -2194,23 +2349,58 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     civhrs: function (t) { S.civHrs = +t.dataset.v; render(); },
     range: function () { S.rangeMode = !S.rangeMode; S.anchor = null; render(); },
     day: function (t, e) {
+      if (Date.now() < S.noClickUntil) return;
       var date = t.dataset.d, tool = curTool(isCivilId(S.me)), useRange = S.rangeMode || (e && e.shiftKey);
       if (useRange && S.anchor && S.anchor !== date) {
-        var a = S.anchor < date ? S.anchor : date, b = S.anchor < date ? date : S.anchor;
-        var dates = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.open && d.date >= a && d.date <= b; }).map(function (d) { return d.date; });
+        var a0 = S.anchor < date ? S.anchor : date, b0 = S.anchor < date ? date : S.anchor;
+        var dates = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.open && d.date >= a0 && d.date <= b0; }).map(function (d) { return d.date; });
         S.anchor = null;
-        var chr = S.civHrs || 8;
-        updateReq(function (rq) { dates.forEach(function (dt) { if (tool === 'CLR') { delete rq.days[dt]; delete rq.hours[dt]; } else { rq.days[dt] = tool; if (/^C/.test(tool) && chr < 8) rq.hours[dt] = chr; else delete rq.hours[dt]; } }); });
+        updateReq(function (rq) { dates.forEach(function (dt) { applyMark(rq, dt, tool); }); });
         return;
       }
       S.anchor = date;
       if (S.rangeMode) { render(); return; }
       updateReq(function (rq) {
         var chr = S.civHrs || 8, isC = /^C/.test(tool), curH = rq.hours[date] > 0 ? rq.hours[date] : 8;
-        if (tool === 'CLR' || (rq.days[date] === tool && (!isC || curH === chr))) { delete rq.days[date]; delete rq.hours[date]; }
-        else { rq.days[date] = tool; if (isC && chr < 8) rq.hours[date] = chr; else delete rq.hours[date]; }
+        if (tool === 'CLR' || (rq.days[date] === tool && (!isC || curH === chr) && (!S.prio || !PRIO_TYPES.test(tool) || rq.prio[date]))) applyMark(rq, date, 'CLR');
+        else applyMark(rq, date, tool);
       });
     },
+    prioflag: function (t) { S.prio = !!t.checked; render(); },
+    everyday: function (t) {
+      var dow = +t.dataset.v, tool = curTool(isCivilId(S.me));
+      var dates = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.inMonth && d.open && d.dow === dow; }).map(function (d) { return d.date; });
+      updateReq(function (rq) {
+        var all = dates.every(function (dt) { return rq.days[dt] === tool; });
+        dates.forEach(function (dt) {
+          if (all || tool === 'CLR') applyMark(rq, dt, 'CLR');
+          else if (rq.days[dt] !== 'PTO' || tool === 'PTO') applyMark(rq, dt, tool);
+        });
+      });
+    },
+    clearall: function () {
+      if (!window.confirm('Clear all your requests for ' + monthLabel(S.ym) + '?')) return;
+      updateReq(function (rq) { Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0) { delete rq.days[k]; delete rq.hours[k]; delete rq.prio[k]; } }); });
+    },
+    copyprev: async function () {
+      var prev = E.addMonths(S.ym, -1), doc = null;
+      try { doc = await Data.getDoc('requests/' + prev + '_' + S.me); } catch (e) { toast('Could not reach the server' + errNote() + '.'); return; }
+      if (!doc || !doc.days || !Object.keys(doc.days).length) { toast('No requests found for ' + monthLabel(prev) + '.'); return; }
+      var rqp = E.normReq(doc), target = E.buildDays(S.cfg, S.ym).filter(function (d) { return d.inMonth && d.open; }), n = 0;
+      var nth = function (date) { return Math.ceil(+date.slice(8) / 7); };
+      updateReq(function (rq) {
+        Object.keys(rqp.days).forEach(function (k) {
+          var ty = rqp.days[k]; if (ty === 'PTO' || k.indexOf(prev) !== 0) return;
+          var dw = E.dowMon0(k), nn = nth(k), hit = target.filter(function (d) { return d.dow === dw && nth(d.date) === nn; })[0];
+          if (!hit || rq.days[hit.date]) return;
+          rq.days[hit.date] = ty; n++;
+          if (rqp.hours[k] > 0) rq.hours[hit.date] = rqp.hours[k];
+          if (rqp.prio[k] && PRIO_TYPES.test(ty) && prioUsed(rq) < prioMax()) rq.prio[hit.date] = true;
+        });
+      });
+      toast(n ? 'Copied ' + n + ' request' + (n > 1 ? 's' : '') + ' from ' + monthLabel(prev) + '.' : 'Nothing new to copy.');
+    },
+    preview: function () { runPreview(); },
     shiftpref: function (t) { updateReq(function (rq) { rq.shiftPref = +t.dataset.v; }); },
     satpref: function (t) { updateReq(function (rq) { rq.satPref = +t.dataset.v; }); },
     wkoff: function (t) { var v = +t.dataset.v; updateReq(function (rq) { var i = rq.wkOff.indexOf(v); if (i >= 0) rq.wkOff.splice(i, 1); else rq.wkOff.push(v); }); },
@@ -2296,6 +2486,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (t.dataset && t.dataset.act === 'holtoggle') return actions.holtoggle(t);
     if (t.dataset && t.dataset.act === 'civil') return actions.civil(t);
     if (t.dataset && t.dataset.act === 'flag') return actions.flag(t);
+    if (t.dataset && t.dataset.act === 'prioflag') return actions.prioflag(t);
     if (t.dataset && t.dataset.cfg && S.cfgEdit) {
       if (t.dataset.time) {
         var mm = /^(\d{1,2}):(\d{2})$/.exec(t.value.trim());
@@ -2320,6 +2511,35 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (t.classList.contains('prefs')) S.prefOpen = t.open; else if (t.classList.contains('checks')) S.checksOpen = t.open;
   }, true);
   document.addEventListener('click', function (e) { document.querySelectorAll('details.more[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
+
+  /* drag across days to mark several at once (touch: horizontal within a week; mouse: any direction) */
+  var drag = null;
+  var DAYSEL = '.cal:not(.mine) .day[data-act=day]';
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest && e.target.closest(DAYSEL);
+    if (!b || b.disabled || (e.button !== undefined && e.button > 0) || S.rangeMode) return;
+    drag = { dates: [b.dataset.d], moved: false, id: e.pointerId, tool: curTool(isCivilId(S.me)) };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest && el.closest(DAYSEL);
+    if (!b || drag.dates.indexOf(b.dataset.d) >= 0) return;
+    drag.dates.push(b.dataset.d); drag.moved = true;
+    var first = document.querySelector('.cal .day[data-d="' + drag.dates[0] + '"]'); if (first) first.classList.add('painting');
+    b.classList.add('painting');
+  });
+  document.addEventListener('pointerup', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var d = drag; drag = null;
+    document.querySelectorAll('.day.painting').forEach(function (x) { x.classList.remove('painting'); });
+    if (!d.moved) return;
+    S.noClickUntil = Date.now() + 400; S.anchor = null;
+    updateReq(function (rq) {
+      var all = d.dates.every(function (dt) { return rq.days[dt] === d.tool; });
+      d.dates.forEach(function (dt) { applyMark(rq, dt, all ? 'CLR' : d.tool); });
+    });
+  });
+  document.addEventListener('pointercancel', function () { drag = null; document.querySelectorAll('.day.painting').forEach(function (x) { x.classList.remove('painting'); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); if (e.key === 'Enter' && S.login && e.target && e.target.id === 'tc') actions.join(); });
 
   window.addEventListener('hashchange', function () { if (/^#[tsj]=/.test(location.hash || '')) location.reload(); });
