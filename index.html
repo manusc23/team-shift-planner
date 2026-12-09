@@ -473,6 +473,37 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
 }
 .hh1 { min-width: 0; } @media (max-width: 720px) { .hi { font-size: 22px; } }
 
+/* ===== round 3: anonymous overview, week strip, splash, polish ===== */
+.pdot.anon { background: var(--line); }
+.who.mine { outline: 2px solid var(--accent); outline-offset: 1px; }
+.grid tbody tr.me td.name { box-shadow: inset 4px 0 0 var(--pc, var(--accent)); background: var(--accent-soft); }
+.grid tbody tr.me td.c { filter: saturate(1.1); }
+.pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); }
+.pip.on { background: var(--pto-solid); border-color: var(--pto-solid); }
+.weekstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 6px; }
+.wd { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 7px; border-radius: 14px; background: var(--surface-2); border: 1px solid transparent; min-height: 78px; }
+.wd small { color: var(--muted); font-size: 11px; font-weight: 600; }
+.wd b { font-family: var(--display); font-size: 17px; }
+.wd.s-AM { background: var(--am-bg); } .wd.s-PM { background: var(--pm-bg); } .wd.s-PTO { background: var(--pto-bg); }
+.wd.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.wd.out { opacity: .5; }
+.wd .off { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.splash { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.splash b { font-family: var(--display); font-size: 18px; }
+.splash .bar { width: 120px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.splash .bar i { display: block; width: 40%; height: 100%; border-radius: 4px; background: var(--accent); animation: slide 1.1s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.day:active, .tool:active, .btn:active { transform: scale(.96); }
+@media (max-width: 720px) { .tab[aria-selected="true"] .ic { background: var(--accent-soft); border-radius: 999px; padding: 3px 16px; margin: -3px 0; } }
+.resetpins h3 { margin: 14px 0 4px; }
+@media (min-width: 900px) {
+  main:has(.homehead) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+  main:has(.homehead) > .homehead, main:has(.homehead) > .notice { grid-column: 1 / -1; }
+  main:has(.homehead) > .hero { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .splash .bar i { animation: none; width: 100%; } }
+@media (min-width: 900px) { main:has(.homehead) > .hero { margin-bottom: 14px; } }
+
 </style>
 </head>
 <body>
@@ -550,7 +581,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       openHol: { newyear: true, dec24: true, dec25: true },
       offAllowance: 4,
       pin: false,
-      privateReqs: true
+      reqView: 'anon'
     };
   }
   function normReq(r) {
@@ -1221,7 +1252,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (d.dropFirst) o.dropFirst = d.dropFirst;
     if (typeof d.offAllowance === 'number') o.offAllowance = d.offAllowance;
     if (typeof d.pin === 'boolean') o.pin = d.pin;
-    if (typeof d.privateReqs === 'boolean') o.privateReqs = d.privateReqs;
+    if (d.reqView === 'anon' || d.reqView === 'none') o.reqView = d.reqView;
     return o;
   }
 
@@ -1231,6 +1262,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       S.cfgSaved = !!d; S.cfg = mergeCfg(d); S.loaded = true;
       if (!S.dirty) S.cfgEdit = clone(S.cfg);
       if (!S.me || !S.cfg.members.some(function (m) { return m.id === S.me; })) { S.me = S.cfg.members[0].id; S.meChosen = false; }
+      if (Data.mode === 'cloud' && Data.isAdmin && S.orgPinSet === undefined) { S.orgPinSet = null; Data.getDoc('requests/pin_organizer').then(function (d) { S.orgPinSet = !!(d && d.h); softRender(); }).catch(function () { S.orgPinSet = undefined; }); }
       recompute(); softRender();
     });
     setTimeout(function () { if (!S.loaded) { S.slow = true; softRender(); } }, 10000);
@@ -1507,7 +1539,18 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   function av(m, size, extra) { return '<span class="av ' + (size || 'md') + (extra ? ' ' + extra : '') + '" style="--pc:' + pcol(m) + '" aria-hidden="true">' + esc(inits(m.name)) + '</span>'; }
   function dot(m) { return '<i class="pdot" style="--pc:' + pcol(m) + '"></i>'; }
   function meMember() { return S.cfg.members.filter(function (m) { return m.id === S.me; })[0] || S.cfg.members[0]; }
-  function priv() { return Data.mode === 'cloud' && !Data.isAdmin && S.cfg.privateReqs !== false; }
+  function priv() { return Data.mode === 'cloud' && !Data.isAdmin; }
+  function hideOthers() { return priv() && S.cfg.reqView === 'none'; }
+  function anonOn() { return !Data.isAdmin; }
+  function hkey(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h; }
+  /* anonymous labels for other people: stable per month, order shuffled so list position gives nothing away */
+  function anonNames() {
+    var order = S.cfg.members.map(function (m, i) { return i; });
+    order.sort(function (x, y) { return hkey(S.ym + S.cfg.members[x].id) - hkey(S.ym + S.cfg.members[y].id); });
+    var out = {}, k = 0;
+    order.forEach(function (i) { var m = S.cfg.members[i]; out[m.id] = m.id === S.me ? 'You' : 'Colleague ' + (++k); });
+    return { order: order, lab: out };
+  }
   function needWho() { return Data.mode !== 'live' && S.loaded && S.cfgSaved && (S.who || !S.meChosen); }
   function chooseMe(mid, quiet) {
     S.me = mid; S.meChosen = true; S.who = false; S.pinFlow = null; S.sp = null; S.importMsg = '';
@@ -1529,27 +1572,28 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     h += '<h2 class="who-q">Who are you?</h2><p class="hint who-h">Tap your name to open your requests and your shifts.</p><div class="tiles">';
     S.cfg.members.forEach(function (m) {
       var sent = !!S.reqs[m.id];
-      h += '<button class="tile' + (S.meChosen && m.id === S.me ? ' cur' : '') + '" data-act="pick" data-m="' + esc(m.id) + '"' + ' style="--pc:' + pcol(m) + '">' + av(m, 'lg') + '<b>' + esc(m.name) + '</b><small class="' + (sent ? 'ok' : '') + '">' + (sent ? 'requests sent' : (m.civil ? 'civil contract' : 'no requests yet')) + '</small></button>';
+      h += '<button class="tile' + (S.meChosen && m.id === S.me ? ' cur' : '') + '" data-act="pick" data-m="' + esc(m.id) + '"' + ' style="--pc:' + pcol(m) + '">' + av(m, 'lg') + '<b>' + esc(m.name) + '</b>' + (Data.isAdmin ? '<small class="' + (sent ? 'ok' : '') + '">' + (sent ? 'requests sent' : (m.civil ? 'civil contract' : 'no requests yet')) + '</small>' : '') + '</button>';
     });
     h += '</div>';
-    if (S.meChosen) h += '<div class="row" style="justify-content:center;margin-top:18px"><button class="btn ghost" data-act="whoback">Back</button></div>';
+    h += '<div class="row" style="justify-content:center;margin-top:18px">' + (S.meChosen ? '<button class="btn ghost" data-act="whoback">Back</button>' : '') + (Data.mode === 'cloud' && !Data.isAdmin ? '<button class="btn small ghost" data-act="orglogin">Organizer sign-in</button>' : '') + '</div>';
     return h + '</div>';
   }
   function pinView(f) {
-    var m = S.cfg.members.filter(function (x) { return x.id === f.mid; })[0] || { id: f.mid, name: '?' };
-    var title = f.stage === 'create' ? 'Choose a 4-digit PIN' : f.stage === 'confirm' ? 'Repeat your PIN' : f.stage === 'busy' ? 'One moment…' : 'Enter your PIN';
+    var m = S.cfg.members.filter(function (x) { return x.id === f.mid; })[0] || { id: f.mid, name: f.mid === 'organizer' ? 'Organizer' : '?' };
+    var title = f.stage === 'noorg' ? 'No organizer PIN yet' : f.stage === 'create' ? 'Choose a 4-digit PIN' : f.stage === 'confirm' ? 'Repeat your PIN' : f.stage === 'busy' ? 'One moment…' : 'Enter your PIN';
     var sub = f.stage === 'create' ? 'It only keeps colleagues from filling in requests under your name. You will not need it again on this phone.' : f.stage === 'enter' ? 'Forgot it? Ask the organizer to reset your PIN.' : '';
     var dots = '', i;
     for (i = 0; i < 4; i++) dots += '<span class="pd' + (i < f.val.length ? ' on' : '') + '"></span>';
     var keys = '';
     ['1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { keys += '<button class="key" data-act="pinkey" data-v="' + k + '">' + k + '</button>'; });
     keys += '<button class="key ghost" data-act="pinback" aria-label="Back">←</button><button class="key" data-act="pinkey" data-v="0">0</button><button class="key ghost" data-act="pinkey" data-v="del" aria-label="Delete">⌫</button>';
-    return '<div class="pin" style="--pc:' + pcol(m) + '">' + av(m, 'xl') + '<h2>' + esc(m.name) + '</h2><p class="pin-t">' + title + '</p><div class="pds' + (f.shake ? ' shake' : '') + '">' + dots + '</div><p class="pin-e">' + esc(f.err || '') + '</p>' + (f.stage === 'busy' ? '' : '<div class="keys">' + keys + '</div>') + (sub ? '<p class="hint pin-s">' + sub + '</p>' : '') + '</div>';
+    return '<div class="pin" style="--pc:' + pcol(m) + '">' + av(m, 'xl') + '<h2>' + esc(m.name) + '</h2><p class="pin-t">' + title + '</p><div class="pds' + (f.shake ? ' shake' : '') + '">' + dots + '</div><p class="pin-e">' + esc(f.err || '') + '</p>' + (f.stage === 'busy' ? '' : f.stage === 'noorg' ? '<p class="hint pin-s">Open the planner on the organizer’s device, go to Settings and save an organizer PIN. Then you can sign in here.</p><button class="btn" data-act="pinback">Back</button>' : '<div class="keys">' + keys + '</div>') + (sub ? '<p class="hint pin-s">' + sub + '</p>' : '') + '</div>';
   }
   async function pinProcess() {
     var f = S.pinFlow; if (!f) return;
     var pin = f.val, h = await pinHash(f.mid, pin);
     if (f.stage === 'enter') {
+      if (h === f.hash && f.mid === 'organizer') { Data.setRole('organizer'); S.pinFlow = null; S.shown = null; recompute(); subscribeMonth(); render(); toast('This device is now in organizer mode. Pick your name.'); return; }
       if (h === f.hash) { markUnlocked(f.mid, h); chooseMe(f.mid); render(); return; }
       S.pinFlow = { mid: f.mid, stage: 'enter', hash: f.hash, val: '', err: 'Wrong PIN, try again.', shake: true }; render(); return;
     }
@@ -1574,12 +1618,29 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     });
     return c;
   }
+
+  function weekStrip(p) {
+    if (!S.shown || !S.an || p < 0) return '';
+    var pr = S.pr, st = S.st, td = pr.days.filter(function (d) { return d.date === TODAY; })[0];
+    var wk = td ? td.wk : 0, ds = pr.days.filter(function (d) { return d.wk === wk && d.open; });
+    if (!ds.length) return '';
+    var cells = ds.map(function (d) {
+      var s = st[p][d.i], nm = E.NAME[s], hrs = civH(p, d.date);
+      return '<div class="wd s-' + nm + (d.date === TODAY ? ' today' : '') + (d.inMonth ? '' : ' out') + '"><small>' + DOW[d.dow].slice(0, 3) + '</small><b>' + dayNum(d.date) + '</b>' + (s === 1 || s === 2 ? '<span class="chip ' + nm + '">' + nm + '</span>' : s === 3 ? '<span class="chip PTO">PTO</span>' : '<span class="off">OFF</span>') + (hrs && hrs < pr.norm.shiftH && (s === 1 || s === 2) ? '<small class="hh">' + hrs + ' h</small>' : '') + '</div>';
+    }).join('');
+    return '<div class="card homecard"><h2>' + (td ? 'This week' : 'First week of ' + monthLabel(S.ym)) + '</h2><div class="weekstrip">' + cells + '</div></div>';
+  }
+  function splashView() {
+    return '<div class="splash"><span class="who-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15.5" rx="3.5"/><path d="M3.5 9.5h17M9.2 9.5V20M14.8 9.5V20"/></svg></span><b>Team Shift Planner</b><span class="bar"><i></i></span></div>';
+  }
   function homeTab() {
     var m = meMember(), p = S.cfg.members.indexOf(m), rq = E.normReq(S.reqs[m.id]), c = reqCounts(rq), civil = !!m.civil;
     var now = new Date(), hr = now.getHours(), greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
     var h = '<div class="homehead">' + av(m, 'xl') + '<div class="hh1"><div class="hi">' + greet + ', ' + esc(m.name.split(' ')[0]) + '</div><div class="muted">' + now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</div></div></div>';
     if (S.shown && S.an && p >= 0) h += heroCard(p);
     else h += '<div class="hero none"><div class="k">' + monthLabel(S.ym) + '</div><div class="big">Schedule not ready yet</div><div class="then">' + (Data.isAdmin ? 'Generate it in the Schedule tab.' : 'You will see your shifts here as soon as the organizer shares the schedule.') + '</div></div>';
+    h += weekStrip(p);
+    if (Data.mode === 'cloud' && Data.isAdmin && S.orgPinSet === false) h += '<div class="notice info">Set an organizer PIN in Settings so only you can sign in as organizer on another phone or PC. <button class="btn small" data-act="tab" data-t="settings">Open settings</button></div>';
     var sent = !!S.reqs[m.id], closed = S.meta && S.meta.requestsClosed, dl = S.meta && S.meta.deadline, left = '';
     if (dl) { var dd = Math.round((Date.parse(dl) - Date.parse(now.getFullYear() + '-' + E.pad(now.getMonth() + 1) + '-' + E.pad(now.getDate()))) / 86400000); left = dd < 0 ? 'deadline passed' : dd === 0 ? 'due today' : dd + (dd === 1 ? ' day left' : ' days left'); }
     h += '<div class="card homecard"><div class="row between"><h2>Your requests · ' + monthLabel(S.ym) + '</h2><span class="badge ' + (sent ? 'ok' : 'warn') + '">' + (sent ? 'Sent' : 'Not sent yet') + '</span></div>' +
@@ -1587,7 +1648,9 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       (closed ? '<p class="hint">Requests are closed for this month.</p>' : dl ? '<p class="hint">Deadline <b>' + esc(dl) + '</b> · ' + left + '</p>' : '') +
       '<div class="row"><button class="btn primary" data-act="tab" data-t="requests">' + (sent ? 'Edit my requests' : 'Add my requests') + '</button>' + (S.shown ? '<button class="btn" data-act="homemonth">My month</button>' : '') + '</div></div>';
     var n = S.cfg.members.length, got = S.cfg.members.filter(function (x) { return S.reqs[x.id]; }).length;
-    h += '<div class="card homecard"><h2>Team</h2><div class="avrow">' + S.cfg.members.map(function (x) { return '<span class="avw' + (S.reqs[x.id] ? ' ok' : '') + '" title="' + esc(x.name) + (S.reqs[x.id] ? ' · sent' : ' · not yet') + '">' + av(x, 'md') + '<em></em></span>'; }).join('') + '</div><p class="hint">' + got + ' of ' + n + ' have sent their requests for ' + monthLabel(S.ym) + '.</p>' +
+    var teamAv = Data.isAdmin ? S.cfg.members.map(function (x) { return '<span class="avw' + (S.reqs[x.id] ? ' ok' : '') + '" title="' + esc(x.name) + (S.reqs[x.id] ? ' · sent' : ' · not yet') + '">' + av(x, 'md') + '<em></em></span>'; }).join('')
+      : S.cfg.members.map(function (x, k) { return '<span class="pip' + (k < got ? ' on' : '') + '"></span>'; }).join('');
+    h += '<div class="card homecard"><h2>Team</h2><div class="avrow">' + teamAv + '</div><p class="hint">' + got + ' of ' + n + ' have sent their requests for ' + monthLabel(S.ym) + '.</p>' +
       (Data.isAdmin ? '<div class="row"><button class="btn" data-act="tab" data-t="schedule">Open schedule builder</button></div>' : '') + '</div>';
     return h;
   }
@@ -1762,7 +1825,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     h += '<th class="stat">Shifts</th><th class="stat">Hours</th><th class="stat">PM %</th><th class="stat">Sat</th></tr></thead><tbody>';
     cfg.members.forEach(function (m, p) {
       var pp = an.people[p], pins = (S.draft && S.draft.pins && S.draft.pins[m.id]) || {};
-      h += '<tr><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + '</td>';
+      h += '<tr class="' + (m.id === S.me ? 'me' : '') + '"><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
         var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (d.dow === 0 ? ' mon' : '');
@@ -1815,8 +1878,8 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     return '<div class="field"><label for="me">Requests for</label><select id="me" data-act="me">' + S.cfg.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === S.me ? ' selected' : '') + '>' + esc(m.name) + (m.civil ? ' (civil)' : '') + '</option>'; }).join('') + '</select></div>';
   }
   function requestsTab() {
-    var sub = '<div class="row"><div class="sub full"><button data-act="sub" data-s="mine" aria-pressed="' + (S.sub === 'mine') + '">My requests</button><button data-act="sub" data-s="all" aria-pressed="' + (S.sub === 'all') + '">Team overview</button></div><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div>';
-    if (priv()) return '<div class="card tight"><div class="row"><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div></div>' + myRequests();
+    var sub = '<div class="row"><div class="sub full"><button data-act="sub" data-s="mine" aria-pressed="' + (S.sub === 'mine') + '">My requests</button><button data-act="sub" data-s="all" aria-pressed="' + (S.sub === 'all') + '">Team overview' + (anonOn() ? ' (anonymous)' : '') + '</button></div><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div>';
+    if (hideOthers()) return '<div class="card tight"><div class="row"><span class="muted small" id="savestate">' + esc(S.saveState) + '</span></div></div>' + myRequests();
     return '<div class="card tight">' + sub + '</div>' + (S.sub === 'mine' ? myRequests() : requestOverview());
   }
   function myRequests() {
@@ -1863,19 +1926,22 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var pr = S.prBase, cfg = S.cfg;
     var days = pr.days.filter(function (d) { return d.inMonth && d.open; });
     var rqs = cfg.members.map(function (m) { return E.normReq(S.reqs[m.id]); });
-    var waiting = cfg.members.filter(function (m) { return !S.reqs[m.id]; }).map(function (m) { return esc(m.name); });
+    var anon = anonOn();
+    var waiting = cfg.members.filter(function (m) { return !S.reqs[m.id]; }).map(function (m) { return anon ? '' : esc(m.name); });
     var sent = cfg.members.length - waiting.length;
-    var head = '<div class="ovhead"><div class="fact ' + (waiting.length ? 'warn' : 'ok') + '"><b>' + sent + ' / ' + cfg.members.length + '</b><span>' + (waiting.length ? 'Still waiting for ' + waiting.join(', ') : 'Everyone has sent their requests') + '</span></div></div>';
+    var head = '<div class="ovhead"><div class="fact ' + (waiting.length ? 'warn' : 'ok') + '"><b>' + sent + ' / ' + cfg.members.length + '</b><span>' + (waiting.length ? (anon ? waiting.length + ' still to send' : 'Still waiting for ' + waiting.join(', ')) : 'Everyone has sent their requests') + '</span></div></div>';
     var rows = '', shown = 0;
     days.forEach(function (d) {
-      var chips = '', av = 0;
+      var chips = '', av = 0, chipList = [];
       cfg.members.forEach(function (m, i) {
         var v = rqs[i].days[d.date];
         if (m.civil) { if (v === 'CAM' || v === 'CPM' || v === 'CANY') av++; } else if (v !== 'OFF' && v !== 'PTO') av++;
         if (!v) return;
         var lab = v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : v === 'PPM' ? 'PM' : v === 'CAM' ? 'AM' : v === 'CPM' ? 'PM' : 'AM/PM';
-        chips += '<span class="who w-' + v + '"><b>' + esc(m.name) + '</b>' + lab + '</span>';
+        if (anon) chipList.push({ k: (m.id === S.me ? '0' : '1') + lab + v, h: '<span class="who w-' + v + (m.id === S.me ? ' mine' : '') + '">' + (m.id === S.me ? '<b>You</b>' : '') + lab + '</span>' });
+        else chips += '<span class="who w-' + v + '"><b>' + esc(m.name) + '</b>' + lab + '</span>';
       });
+      if (anon) chips = chipList.sort(function (x, y) { return x.k < y.k ? -1 : x.k > y.k ? 1 : 0; }).map(function (x) { return x.h; }).join('');
       if (!chips && !S.ovAll) return;
       shown++;
       var c = d.cov, tgt = c.iAM + c.iPM, mn = c.mAM + c.mPM;
@@ -1894,11 +1960,13 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (Data.mode === 'local' && Data.isAdmin) html += '<div class="card"><h2>Import requests from WhatsApp</h2><p class="hint">Copy the messages your colleagues sent (several at once is fine), paste them here and press Import. Their requests appear in the grid below.</p><textarea id="impbox" data-act="imptext" placeholder="Paste the messages here" rows="4">' + esc(S.impText) + '</textarea><div class="row" style="margin-top:8px"><button class="btn primary" data-act="importreq">Import</button></div></div>';
     var h = '<div class="gridwrap"><table class="grid"><thead><tr><th class="name">Team</th>';
     cols.forEach(function (d) { h += '<th class="' + (d.open ? '' : 'closed ') + (d.hol ? 'hol ' : '') + (d.sat ? 'sat ' : '') + (d.dow === 0 ? 'mon ' : '') + (d.date === TODAY ? 'today' : '') + '">' + dayNum(d.date) + '<small>' + DOW[d.dow].slice(0, d.open ? 3 : 1) + '</small></th>'; });
-    h += '<th class="stat">Updated</th></tr></thead><tbody>';
-    var avail = {};
-    cfg.members.forEach(function (m) {
-      var rq = E.normReq(S.reqs[m.id]);
-      h += '<tr><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
+    h += '<th class="stat">' + (anonOn() ? '' : 'Updated') + '</th></tr></thead><tbody>';
+    var avail = {}, an0 = anonOn() ? anonNames() : null;
+    var plist = an0 ? an0.order.slice().sort(function (x, y) { return (cfg.members[y].id === S.me) - (cfg.members[x].id === S.me); }) : cfg.members.map(function (m, i) { return i; });
+    plist.forEach(function (mi) {
+      var m = cfg.members[mi], rq = E.normReq(S.reqs[m.id]);
+      if (an0) h += '<tr class="' + (m.id === S.me ? 'me' : '') + '"><td class="name">' + (m.id === S.me ? dot(m) : '<i class="pdot anon"></i>') + an0.lab[m.id] + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
+      else h += '<tr class="' + (m.id === S.me ? 'me' : '') + '"><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + (S.reqs[m.id] ? '' : ' <span class="muted small">· nothing yet</span>') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
         var v = rq.days[d.date];
@@ -1907,7 +1975,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         h += '<td class="c' + (d.dow === 0 ? ' mon' : '') + ' ' + (v === 'PTO' ? 's-PTO' : v ? 'r-' + v : 's-OFF') + '">' + (t ? (v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' || v === 'CAM' ? 'AM' : v === 'CANY' ? 'Any' : 'PM') : '') + '</td>';
       });
       var u = S.reqs[m.id] && S.reqs[m.id].updatedAt;
-      h += '<td class="stat small">' + (u ? new Date(u).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '–') + '</td></tr>';
+      h += '<td class="stat small">' + (an0 ? '' : (u ? new Date(u).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '–')) + '</td></tr>';
     });
     h += '</tbody><tfoot><tr><td class="name">Available</td>';
     cols.forEach(function (d) {
@@ -1919,7 +1987,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     h += '<td></td></tr></tfoot></table></div>';
     var vt = '<div class="row"><div class="sub full"><button data-act="ovview" data-v="day" aria-pressed="' + (S.ovView === 'day') + '">By day</button><button data-act="ovview" data-v="person" aria-pressed="' + (S.ovView === 'person') + '">By person</button></div></div>';
     var leg = '<div class="legend"><span><span class="chip OFF">OFF</span> day off requested</span><span><span class="chip PTO">PTO</span> leave</span><span><span class="chip AM">AM</span> <span class="chip PM">PM</span> shift wishes</span></div>';
-    var hint = S.ovView === 'day' ? 'Each day shows who asked for what. The number on the right is how many people are free; it turns amber below the coverage target and red below the minimum.' : 'OFF and PTO reduce who is available. The bottom row turns amber when fewer people are free than the coverage target, red when below the minimum.';
+    var hint = (anonOn() ? 'Names are hidden: you see what was asked for, not who asked. ' : '') + (S.ovView === 'day' ? 'Each day shows what was asked for. The number on the right is how many people are free; it turns amber below the coverage target and red below the minimum.' : 'OFF and PTO reduce who is available. The bottom row turns amber when fewer people are free than the coverage target, red when below the minimum.');
     html += '<div class="card"><h2>Team overview, ' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + '</p><div class="stack">' + vt + (S.ovView === 'day' ? overviewByDay() : h) + leg + '</div></div>';
     return html;
   }
@@ -1932,7 +2000,17 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       '<button class="btn" data-act="closereq">' + (S.meta && S.meta.requestsClosed ? 'Reopen requests' : 'Close requests') + '</button>' +
       '<span class="muted small">Closing stops everyone else from editing; you can still change anything.</span></div></div>';
   }
+  function appearanceCard() {
+    return '<div class="card"><h2>Appearance</h2><p class="hint">Applies to this device only.</p><div class="seg">' + [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-act="theme" data-v="' + o[0] + '" aria-pressed="' + (S.theme === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+  }
+  function memberSettings() {
+    var m = meMember();
+    return '<div class="card"><div class="mechip">' + av(m, 'lg') + '<div><small>Signed in as</small><b>' + esc(m.name) + (m.civil ? ' <span class="tag">civil</span>' : '') + '</b></div><button class="btn small" data-act="switchme">Switch person</button></div></div>' +
+      appearanceCard() +
+      '<div class="card"><h2>This device</h2><p class="hint">Team settings and the schedule builder are managed by the organizer.</p><div class="row"><button class="btn small ghost danger" data-act="leaveteam">Leave this team on this device</button></div></div>';
+  }
   function settingsTab() {
+    if (Data.mode === 'cloud' && !Data.isAdmin) return memberSettings();
     var nav = '<div class="card"><div class="row"><div class="sub full"><button data-act="setsub" data-s="setup" aria-pressed="' + (S.setSub === 'setup') + '">Team and shifts</button><button data-act="setsub" data-s="rules" aria-pressed="' + (S.setSub === 'rules') + '">Labour rules</button></div></div></div>';
     return nav + (S.setSub === 'rules' ? rulesTab() : requestControls() + setupTab());
   }
@@ -1943,7 +2021,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (Data.mode === 'cloud') {
       h += '<div class="card"><h2>Team access</h2><p class="hint">Everyone opens the same link on their own phone and sees the same data. Send the invitation in your WhatsApp group.</p><div class="row"><span class="mono">' + esc(fmtCode(Data.code)) + '</span><button class="btn primary" data-act="invitecopy">Copy invitation</button><button class="btn" data-act="invitelink">Copy link only</button></div>' +
         '<div class="row" style="margin-top:10px"><span class="muted small">' + (Data.isAdmin ? 'This device is in organizer mode.' : 'This device is in team member mode.') + '</span>' +
-        (Data.isAdmin ? '<button class="btn small ghost" data-act="role" data-r="member">Switch to team member</button>' : '<button class="btn small ghost" data-act="role" data-r="organizer">Switch to organizer</button>') +
+        (Data.isAdmin ? '<button class="btn small ghost" data-act="role" data-r="member">Switch to team member</button>' : '') +
         '<span class="grow"></span><button class="btn small ghost danger" data-act="leaveteam">Leave this team on this device</button></div></div>';
     }
     if (Data.mode === 'local') {
@@ -1952,13 +2030,14 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         '<p class="hint">This device is in team member mode: you fill in your requests and see the schedule the organizer sends. Only the organizer changes settings.</p><div class="row"><button class="btn small" data-act="role" data-r="organizer">Switch to organizer</button></div>') + '</div>';
     }
 
-    h += '<div class="card"><h2>Appearance</h2><p class="hint">Applies to this device only.</p><div class="seg">' + [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-act="theme" data-v="' + o[0] + '" aria-pressed="' + (S.theme === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+    h += appearanceCard();
     if (Data.mode === 'cloud' && Data.isAdmin) {
-      h += '<div class="card"><h2>Privacy</h2><p class="hint">Teammates pick their own name when they open the link.</p>' +
-        '<label class="switch" style="margin:8px 0;display:flex"><input type="checkbox" data-act="flag" data-k="privateReqs"' + ((c.privateReqs !== false) ? ' checked' : '') + '><span>Team members only see their own requests</span></label>' +
-        '<label class="switch" style="margin:8px 0;display:flex"><input type="checkbox" data-act="flag" data-k="pin"' + (c.pin ? ' checked' : '') + '><span>Ask for a 4-digit PIN when someone picks their name</span></label>' +
-        '<p class="hint small">This is a courtesy lock for a friendly team: it stops mix-ups and casual peeking, not a determined colleague. Press Save settings to apply.</p>' +
-        (c.pin ? '<div class="resetpins">' + c.members.map(function (m) { return '<div class="row">' + av(m, 'sm') + '<span class="grow">' + esc(m.name) + '</span><button class="btn small ghost" data-act="pinreset" data-m="' + esc(m.id) + '">Reset PIN</button></div>'; }).join('') + '</div>' : '') + '</div>';
+      h += '<div class="card"><h2>Access and privacy</h2><p class="hint">Teammates pick their own name when they open the link. Only this device (and anyone with your organizer PIN) can generate and publish the schedule.</p>' +
+        '<div class="field"><label for="rv">What teammates see of each other’s requests</label><select id="rv" data-cfg="reqView"><option value="anon"' + (c.reqView !== 'none' ? ' selected' : '') + '>What was asked for, without names</option><option value="none"' + (c.reqView === 'none' ? ' selected' : '') + '>Nothing, only their own</option></select></div>' +
+        '<label class="switch" style="margin:10px 0;display:flex"><input type="checkbox" data-act="flag" data-k="pin"' + (c.pin ? ' checked' : '') + '><span>Ask for a 4-digit PIN when someone picks their name</span></label>' +
+        '<div class="field"><label for="opin">Organizer PIN' + (S.orgPinSet ? ' (set)' : ' (not set)') + '</label><div class="row"><input id="opin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits" style="max-width:120px"><button class="btn small" data-act="orgpin">' + (S.orgPinSet ? 'Change PIN' : 'Save PIN') + '</button></div><span class="muted small">Use it on another phone or PC: Who are you? → Organizer sign-in. Without it nobody else can get organizer tools.</span></div>' +
+        '<p class="hint small">This is a courtesy lock for a friendly team: it stops mix-ups and casual peeking, not a determined colleague. Press Save settings to apply the first two options.</p>' +
+        (c.pin ? '<div class="resetpins"><h3 class="small">Reset a teammate’s PIN</h3>' + c.members.map(function (m) { return '<div class="row">' + av(m, 'sm') + '<span class="grow">' + esc(m.name) + '</span><button class="btn small ghost" data-act="pinreset" data-m="' + esc(m.id) + '">Reset PIN</button></div>'; }).join('') + '</div>' : '') + '</div>';
     }
     if (!Data.isAdmin) h += '<div class="notice info">Only the organizer can change settings. You can read them here.</div>';
     h += '<div class="card"><h2>Team</h2><p class="hint">Names appear in the grid and in exports. Tick Civil for people on a civil contract (umowa zlecenie): they choose their own days and shifts, and everyone else is planned around them.</p><div class="members">' +
@@ -2012,6 +2091,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   function render() {
     var root = $('#app'); if (!root) return;
     if (S.login) { root.innerHTML = loginView(); return; }
+    if (!S.loaded && !S.slow && Data.mode !== 'live') { root.innerHTML = splashView(); return; }
     if (needWho()) { root.innerHTML = whoView(); window.scrollTo(0, 0); return; }
     var gw = $('.gridwrap'), left = gw ? gw.scrollLeft : 0;
     var body = S.tab === 'home' ? homeTab() : S.tab === 'schedule' ? scheduleTab() : S.tab === 'requests' ? requestsTab() : settingsTab();
@@ -2094,6 +2174,21 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
         S.pinFlow = doc && doc.h ? { mid: mid, stage: 'enter', hash: doc.h, val: '', err: '' } : { mid: mid, stage: 'create', val: '', err: '' };
       } catch (e) { S.pinFlow = null; toast('Could not reach the server' + errNote() + '. Try again.'); }
       render();
+    },
+
+    orglogin: async function () {
+      S.pinFlow = { mid: 'organizer', stage: 'busy', val: '' }; render();
+      try {
+        var doc = await Data.getDoc('requests/pin_organizer');
+        S.pinFlow = doc && doc.h ? { mid: 'organizer', stage: 'enter', hash: doc.h, val: '', err: '' } : { mid: 'organizer', stage: 'noorg', val: '' };
+      } catch (e) { S.pinFlow = null; toast('Could not reach the server' + errNote() + '. Try again.'); }
+      render();
+    },
+    orgpin: async function () {
+      var el = $('#opin'), v = el ? el.value.trim() : '';
+      if (!/^\d{4}$/.test(v)) { toast('Enter exactly 4 digits.'); return; }
+      try { await Data.setDoc('requests/pin_organizer', { h: await pinHash('organizer', v), at: new Date().toISOString() }); S.orgPinSet = true; toast('Organizer PIN saved.'); render(); }
+      catch (e) { toast('Could not save the PIN' + errNote() + '.'); }
     },
     pinback: function () { S.pinFlow = null; render(); },
     pinkey: function (t) {
