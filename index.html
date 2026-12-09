@@ -1262,7 +1262,6 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       S.cfgSaved = !!d; S.cfg = mergeCfg(d); S.loaded = true;
       if (!S.dirty) S.cfgEdit = clone(S.cfg);
       if (!S.me || !S.cfg.members.some(function (m) { return m.id === S.me; })) { S.me = S.cfg.members[0].id; S.meChosen = false; }
-      if (Data.mode === 'cloud' && Data.isAdmin && S.orgPinSet === undefined) { S.orgPinSet = null; Data.getDoc('requests/pin_organizer').then(function (d) { S.orgPinSet = !!(d && d.h); softRender(); }).catch(function () { S.orgPinSet = undefined; }); }
       recompute(); softRender();
     });
     setTimeout(function () { if (!S.loaded) { S.slow = true; softRender(); } }, 10000);
@@ -1563,6 +1562,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
   }
+  var ORG_HASH = 'c74c29a659abf1dbea8086594040694b4104b9fad2a20c985cdd85b3caf822e7';
   function pinHash(mid, pin) { return sha('shiftplan-pin:' + (Data.code || '') + ':' + mid + ':' + pin); }
 
   function whoView() {
@@ -1591,7 +1591,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
   }
   async function pinProcess() {
     var f = S.pinFlow; if (!f) return;
-    var pin = f.val, h = await pinHash(f.mid, pin);
+    var pin = f.val, h = f.mid === 'organizer' ? await sha('shiftplan-org:' + pin) : await pinHash(f.mid, pin);
     if (f.stage === 'enter') {
       if (h === f.hash && f.mid === 'organizer') { Data.setRole('organizer'); S.pinFlow = null; S.shown = null; recompute(); subscribeMonth(); render(); toast('This device is now in organizer mode. Pick your name.'); return; }
       if (h === f.hash) { markUnlocked(f.mid, h); chooseMe(f.mid); render(); return; }
@@ -1640,7 +1640,6 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
     if (S.shown && S.an && p >= 0) h += heroCard(p);
     else h += '<div class="hero none"><div class="k">' + monthLabel(S.ym) + '</div><div class="big">Schedule not ready yet</div><div class="then">' + (Data.isAdmin ? 'Generate it in the Schedule tab.' : 'You will see your shifts here as soon as the organizer shares the schedule.') + '</div></div>';
     h += weekStrip(p);
-    if (Data.mode === 'cloud' && Data.isAdmin && S.orgPinSet === false) h += '<div class="notice info">Set an organizer PIN in Settings so only you can sign in as organizer on another phone or PC. <button class="btn small" data-act="tab" data-t="settings">Open settings</button></div>';
     var sent = !!S.reqs[m.id], closed = S.meta && S.meta.requestsClosed, dl = S.meta && S.meta.deadline, left = '';
     if (dl) { var dd = Math.round((Date.parse(dl) - Date.parse(now.getFullYear() + '-' + E.pad(now.getMonth() + 1) + '-' + E.pad(now.getDate()))) / 86400000); left = dd < 0 ? 'deadline passed' : dd === 0 ? 'due today' : dd + (dd === 1 ? ' day left' : ' days left'); }
     h += '<div class="card homecard"><div class="row between"><h2>Your requests · ' + monthLabel(S.ym) + '</h2><span class="badge ' + (sent ? 'ok' : 'warn') + '">' + (sent ? 'Sent' : 'Not sent yet') + '</span></div>' +
@@ -2035,7 +2034,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       h += '<div class="card"><h2>Access and privacy</h2><p class="hint">Teammates pick their own name when they open the link. Only this device (and anyone with your organizer PIN) can generate and publish the schedule.</p>' +
         '<div class="field"><label for="rv">What teammates see of each other’s requests</label><select id="rv" data-cfg="reqView"><option value="anon"' + (c.reqView !== 'none' ? ' selected' : '') + '>What was asked for, without names</option><option value="none"' + (c.reqView === 'none' ? ' selected' : '') + '>Nothing, only their own</option></select></div>' +
         '<label class="switch" style="margin:10px 0;display:flex"><input type="checkbox" data-act="flag" data-k="pin"' + (c.pin ? ' checked' : '') + '><span>Ask for a 4-digit PIN when someone picks their name</span></label>' +
-        '<div class="field"><label for="opin">Organizer PIN' + (S.orgPinSet ? ' (set)' : ' (not set)') + '</label><div class="row"><input id="opin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 digits" style="max-width:120px"><button class="btn small" data-act="orgpin">' + (S.orgPinSet ? 'Change PIN' : 'Save PIN') + '</button></div><span class="muted small">Use it on another phone or PC: Who are you? → Organizer sign-in. Without it nobody else can get organizer tools.</span></div>' +
+        '<p class="hint"><b>Organizer PIN: 2300.</b> Use it on another phone or PC: Who are you? → Organizer sign-in. It is always the same.</p>' +
         '<p class="hint small">This is a courtesy lock for a friendly team: it stops mix-ups and casual peeking, not a determined colleague. Press Save settings to apply the first two options.</p>' +
         (c.pin ? '<div class="resetpins"><h3 class="small">Reset a teammate’s PIN</h3>' + c.members.map(function (m) { return '<div class="row">' + av(m, 'sm') + '<span class="grow">' + esc(m.name) + '</span><button class="btn small ghost" data-act="pinreset" data-m="' + esc(m.id) + '">Reset PIN</button></div>'; }).join('') + '</div>' : '') + '</div>';
     }
@@ -2176,20 +2175,7 @@ table.plain th { font-size: 12px; color: var(--muted); font-weight: 600; }
       render();
     },
 
-    orglogin: async function () {
-      S.pinFlow = { mid: 'organizer', stage: 'busy', val: '' }; render();
-      try {
-        var doc = await Data.getDoc('requests/pin_organizer');
-        S.pinFlow = doc && doc.h ? { mid: 'organizer', stage: 'enter', hash: doc.h, val: '', err: '' } : { mid: 'organizer', stage: 'noorg', val: '' };
-      } catch (e) { S.pinFlow = null; toast('Could not reach the server' + errNote() + '. Try again.'); }
-      render();
-    },
-    orgpin: async function () {
-      var el = $('#opin'), v = el ? el.value.trim() : '';
-      if (!/^\d{4}$/.test(v)) { toast('Enter exactly 4 digits.'); return; }
-      try { await Data.setDoc('requests/pin_organizer', { h: await pinHash('organizer', v), at: new Date().toISOString() }); S.orgPinSet = true; toast('Organizer PIN saved.'); render(); }
-      catch (e) { toast('Could not save the PIN' + errNote() + '.'); }
-    },
+    orglogin: function () { S.pinFlow = { mid: 'organizer', stage: 'enter', hash: ORG_HASH, val: '', err: '' }; render(); },
     pinback: function () { S.pinFlow = null; render(); },
     pinkey: function (t) {
       var f = S.pinFlow; if (!f || f.stage === 'busy') return;
