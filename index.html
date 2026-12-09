@@ -566,7 +566,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .lvmonth { margin-top: 12px; } .lvmonth h3 { font-size: 16px; }
 .lvgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 6px; }
 .lvgrid small { text-align: center; color: var(--muted); font-size: 11px; font-weight: 600; }
-.lc { position: relative; aspect-ratio: 1 / 0.85; border-radius: 8px; background: var(--surface-2); display: flex; align-items: flex-start; justify-content: flex-start; padding: 3px 5px; font-style: normal; font-size: 11px; color: var(--muted); }
+.lc { position: relative; aspect-ratio: 1 / 0.62; border-radius: 8px; background: var(--surface-2); display: flex; align-items: flex-start; justify-content: flex-start; padding: 3px 5px; font-style: normal; font-size: 11px; color: var(--muted); }
 .lc b { position: absolute; right: 5px; bottom: 3px; font-size: 13px; color: inherit; }
 .lc.blank { background: transparent; } .lc.sun { opacity: .45; }
 .lc.l1 { background: var(--good-bg); color: var(--good); } .lc.l2 { background: var(--warn-bg); color: var(--warn); } .lc.l3 { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
@@ -580,6 +580,71 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .rtiles b { font-family: var(--display); font-size: 24px; font-variant-numeric: tabular-nums; } .rtiles span { font-size: 12.5px; color: var(--muted); }
 .badges2 { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .medal { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 13.5px; }
+
+/* ===== v18: folds, sheet, heat thumbnails, motion, ring, look ===== */
+details.fold { padding: 0; }
+details.fold > summary { list-style: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; min-height: 52px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h2 { font-size: 17px; flex: 1; }
+details.fold .fbody { padding: 0 16px 16px; }
+details.fold.recap > summary h2 { font-size: 18px; }
+/* bottom sheet */
+.noscroll { overflow: hidden; }
+.sheet-bd { position: fixed; inset: 0; z-index: 60; background: rgba(8, 16, 14, .5); display: flex; align-items: flex-end; justify-content: center; animation: bdIn .18s ease-out; }
+.sheet { width: 100%; max-width: 560px; max-height: 86vh; overflow: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); animation: sheetIn .24s cubic-bezier(.2, .8, .2, 1); }
+.sheet .grab { display: block; width: 42px; height: 4px; border-radius: 4px; background: var(--line); margin: 4px auto 10px; }
+.sh-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.sh-head > div { flex: 1; } .sh-head small { color: var(--muted); font-weight: 600; } .sh-head h3 { font-size: 22px; }
+.solist { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.so { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
+.so.warn { border-color: var(--warn); } .so.bad { opacity: .75; }
+.so1 { display: flex; flex-direction: column; min-width: 0; } .so1 b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-d { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--good-bg); color: var(--good); } .pill.warn { background: var(--warn-bg); color: var(--warn); } .pill.bad { background: var(--bad-bg); color: var(--bad); }
+@keyframes sheetIn { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes bdIn { from { opacity: 0; } to { opacity: 1; } }
+/* heat thumbnails */
+.heatmini { max-width: 210px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 6px 0 2px; }
+.hc { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); }
+.hc.blank { visibility: hidden; } .hc.off { background: transparent; border-style: dashed; opacity: .6; }
+.hc.ok { background: var(--pto-solid); border-color: var(--pto-solid); } .hc.under { background: #e0a21c; border-color: #e0a21c; } .hc.low { background: var(--bad); border-color: var(--bad); }
+.heatkey { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.heatkey .hc { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; margin-right: 4px; aspect-ratio: auto; }
+.chipbtn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.grid td.c.today { box-shadow: inset 2px 0 0 var(--accent), inset -2px 0 0 var(--accent); }
+/* motion */
+.burst { position: fixed; left: 50%; top: 42%; z-index: 80; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 18px 26px; box-shadow: 0 14px 50px rgba(0, 0, 0, .28); font-weight: 700; animation: burstIn 1.7s ease both; pointer-events: none; }
+.burst svg { width: 56px; height: 56px; fill: none; stroke: var(--pto-solid); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.burst svg circle { stroke-dasharray: 145; stroke-dashoffset: 145; animation: draw .5s ease-out .05s forwards; }
+.burst svg path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .35s ease-out .4s forwards; }
+.burst.still svg circle, .burst.still svg path { animation: none; stroke-dashoffset: 0; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes burstIn { 0% { opacity: 0; transform: translate(-50%, -46%) scale(.9); } 12%, 78% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -54%) scale(.98); } }
+.confetti { position: fixed; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall 1.7s ease-in forwards; }
+@keyframes fall { to { transform: translate(var(--dx), 105vh) rotate(var(--r)); opacity: .9; } }
+.skel { height: 18px; border-radius: 9px; margin: 10px 0; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.skel.s1 { width: 55%; } .skel.s2 { width: 100%; height: 64px; border-radius: 14px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet-bd, .skel { animation: none; } }
+/* hours ring */
+.hourscard { padding: 14px 16px; }
+.hring { display: flex; align-items: center; gap: 16px; }
+.hring svg { width: 96px; height: 96px; flex: none; }
+.hring circle { fill: none; stroke-width: 10; }
+.hring .trk { stroke: var(--surface-2); } .hring .pln { stroke: var(--accent-soft); } .hring .dn { stroke: var(--accent); }
+.hring .tick { stroke: var(--bad); stroke-width: 3; stroke-linecap: round; }
+.hring text { fill: var(--ink); font-family: var(--display); font-weight: 700; font-size: 19px; } .hring text.sm { font-size: 9.5px; fill: var(--muted); font-weight: 600; }
+.hr1 h2 { font-size: 17px; } .hr1 p { margin: 3px 0 0; }
+/* look */
+.swatches, .emos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.sw { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--surface); background: var(--pc); box-shadow: 0 0 0 1px var(--line); }
+.sw.on { box-shadow: 0 0 0 3px var(--ink); }
+.emob { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); font-size: 22px; font-weight: 700; }
+.emob.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.av.emo { font-size: 1.15em; letter-spacing: 0; }
+.av.sm.emo { font-size: 14px; } .av.md.emo { font-size: 20px; } .av.lg.emo { font-size: 30px; } .av.xl.emo { font-size: 34px; }
 
 </style>
 </head>
@@ -1201,7 +1266,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     applyBulk: function (docs, ym) {
       var self = this, keep = {}, prev = E.addMonths(ym, -1);
       function inScope(k) {
-        return k === 'config/main' || k === 'monthmeta/' + ym || k === 'schedules/' + ym || k === 'drafts/' + ym || k === 'schedules/' + prev || k === 'drafts/' + prev || k.indexOf('requests/' + ym + '_') === 0;
+        return k === 'config/main' || k === 'monthmeta/' + ym || k === 'schedules/' + ym || k === 'drafts/' + ym || k === 'schedules/' + prev || k === 'drafts/' + prev || k.indexOf('requests/' + ym + '_') === 0 || k.indexOf('requests/prof_') === 0;
       }
       Object.keys(docs).forEach(function (path) {
         keep[path] = 1;
@@ -1284,6 +1349,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
         if (!self.cloud) try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i).replace('shiftplan:', '')); } catch (e) { }
         var bd = {}; keys.forEach(function (k) { if (k.indexOf('requests/' + ym + '_') === 0) { var v = self.lget(k); if (v && v.kind && v.id) bd[v.id] = v; else if (v && v.mid) o[v.mid] = v; } });
         self.board = Object.keys(bd).map(function (k) { return bd[k]; });
+        var pf = {}; keys.forEach(function (k) { if (k.indexOf('requests/prof_') === 0) { var v = self.lget(k); if (v && v.mid) pf[v.mid] = v; } }); self.prof = pf;
         cb(o);
       }
       watchers['*requests'] = (watchers['*requests'] || []).concat([load]);
@@ -1316,7 +1382,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 
   /* ---------------- state ---------------- */
   var S = {
-    board: [], swap: null, chgMsg: null, leave: null, leaveAt: 0, leaveBusy: false, hist: null, histKey: '', prev: null, prevTok: 0, prio: false, noClickUntil: 0,
+    prof: {}, fold: {}, onlyMe: false, board: [], swap: null, chgMsg: null, leave: null, leaveAt: 0, leaveBusy: false, hist: null, histKey: '', prev: null, prevTok: 0, prio: false, noClickUntil: 0,
     tab: 'home', who: false, pinFlow: null, theme: 'auto', sub: 'mine', setSub: 'setup', ym: E.addMonths(ymNow(), 1), cfg: E.defaultConfig(), cfgSaved: false, cfgEdit: null, dirty: false,
     reqs: {}, meta: null, draft: null, pub: null, ctx: null, me: null, tool: 'OFF', gen: null, menu: null,
     prBase: null, pr: null, st: null, an: null, shown: null, unsubs: [], loaded: false, slow: false,
@@ -1393,7 +1459,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   function subscribeMonth() {
     S.unsubs.forEach(function (u) { if (u) u(); }); S.unsubs = [];
     var ym = S.ym;
-    S.unsubs.push(Data.watchRequests(ym, function (o) { if (S.ym !== ym) return; S.reqs = o; S.board = Data.board || []; recompute(); softRender(); }));
+    S.unsubs.push(Data.watchRequests(ym, function (o) { if (S.ym !== ym) return; S.reqs = o; S.board = Data.board || []; S.prof = Data.prof || {}; recompute(); softRender(); }));
     S.unsubs.push(Data.watchDoc('monthmeta/' + ym, function (d) { if (S.ym !== ym) return; S.meta = d; softRender(); }));
     S.unsubs.push(Data.watchDoc('schedules/' + ym, function (d) { if (S.ym !== ym) return; S.pub = d; recompute(); softRender(); }));
     if (Data.isAdmin) S.unsubs.push(Data.watchDoc('drafts/' + ym, function (d) { if (S.ym !== ym) return; S.draft = d; recompute(); softRender(); }));
@@ -1430,6 +1496,20 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
         .then(function () { setSaveState('Saved'); })
         .catch(function (e) { setSaveState('Not saved: ' + (e && e.code === 'invalid_argument' ? 'you have view-only access' : 'check your connection')); });
     }, 700);
+  }
+  function reduceMotion() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function burst(text) {
+    var old = $('#burst'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'burst'; el.className = 'burst' + (reduceMotion() ? ' still' : ''); el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23"/><path d="M15 27l8 8 15-17"/></svg><span>' + esc(text) + '</span>';
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 1700);
+  }
+  function confetti() {
+    if (reduceMotion()) { burst('Done'); return; }
+    var box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    var cols = ['#c4503f', '#b4690a', '#6f8a12', '#1f8a5c', '#3763c4', '#6847c2', '#c23d74'], h = '';
+    for (var i = 0; i < 34; i++) h += '<i style="left:' + Math.round(Math.random() * 100) + '%;background:' + cols[i % cols.length] + ';animation-delay:' + (Math.random() * 0.35).toFixed(2) + 's;--dx:' + Math.round(Math.random() * 120 - 60) + 'px;--r:' + Math.round(Math.random() * 720 - 360) + 'deg"></i>';
+    box.innerHTML = h; document.body.appendChild(box); setTimeout(function () { box.remove(); }, 2200);
   }
   function toast(msg) {
     var el = $('#toast'); el.textContent = msg; el.hidden = false;
@@ -1478,7 +1558,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     var an = E.analyze(pr, st), emp = an.people.filter(function (x) { return !x.civil; });
     var sh = emp.map(function (x) { return x.pmShare; }), unmet = an.people.reduce(function (s, x) { return s + x.unmet; }, 0);
     return { open: an.summary.openDays, low: an.summary.lowDays, under: an.summary.underDays, ok: an.summary.okDays, offReq: an.summary.offRequests, offGot: an.summary.offGranted,
-      satMin: an.summary.satMin, satMax: an.summary.satMax, evSpread: sh.length ? Math.round((Math.max.apply(null, sh) - Math.min.apply(null, sh)) * 100) : 0, unmet: Math.round(unmet), legal: an.summary.legal };
+      heat: an.days.map(function (d) { return { d: d.date, s: d.status }; }), satMin: an.summary.satMin, satMax: an.summary.satMax, evSpread: sh.length ? Math.round((Math.max.apply(null, sh) - Math.min.apply(null, sh)) * 100) : 0, unmet: Math.round(unmet), legal: an.summary.legal };
   }
   async function generateVariants() {
     if (S.gen) return;
@@ -1509,6 +1589,16 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     } catch (e) { toast('Could not build the options: ' + (e && e.message ? e.message : e)); }
     S.gen = null; render();
   }
+  function miniHeat(heat) {
+    var map = {}; heat.forEach(function (x) { map[x.d] = x.s; });
+    var a = S.ym.split('-'), dim = E.daysInMonth(+a[0], +a[1]), lead = E.dowMon0(S.ym + '-01'), c = '';
+    for (var b = 0; b < lead; b++) c += '<i class="hc blank"></i>';
+    for (var d = 1; d <= dim; d++) { var dt = S.ym + '-' + E.pad(d), s = map[dt]; c += '<i class="hc ' + (s || 'off') + '" title="' + fmtLong(dt) + (s === 'low' ? ': below minimum' : s === 'under' ? ': under target' : s === 'ok' ? ': at target' : '') + '"></i>'; }
+    return '<div class="heatmini" aria-label="Coverage per day">' + c + '</div><div class="heatkey"><span><i class="hc ok"></i>target</span><span><i class="hc under"></i>under</span><span><i class="hc low"></i>below minimum</span></div>';
+  }
+  function diffCount(v, base) {
+    var n = 0; Object.keys(v.cells).forEach(function (m) { Object.keys(v.cells[m]).forEach(function (d) { if (v.cells[m][d] !== ((base.cells[m] || {})[d])) n++; }); }); return n;
+  }
   function variantsCard() {
     if (!S.vars || S.vars.ym !== S.ym) return '';
     var same = S.vars.list.every(function (v) { return JSON.stringify(v.cells) === JSON.stringify(S.vars.list[0].cells); });
@@ -1516,7 +1606,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     S.vars.list.forEach(function (v, i) {
       var s = v.stats, best = (function () { var m = { low: 1e9, unmet: 1e9, spread: 1e9 }; S.vars.list.forEach(function (x) { m.low = Math.min(m.low, x.stats.low * 100 + x.stats.under); m.unmet = Math.min(m.unmet, x.stats.unmet); m.spread = Math.min(m.spread, (x.stats.satMax - x.stats.satMin) * 100 + x.stats.evSpread); }); return m; })();
       var isCov = s.low * 100 + s.under === best.low, isWish = s.unmet === best.unmet, isFair = (s.satMax - s.satMin) * 100 + s.evSpread === best.spread;
-      h += '<div class="varcard"><h3>' + v.label + '</h3><p class="muted small">' + v.sub + '</p><ul class="varstats">' +
+      h += '<div class="varcard"><h3>' + v.label + '</h3><p class="muted small">' + v.sub + '</p>' + miniHeat(v.stats.heat) + (i ? '<p class="muted small">' + diffCount(v, S.vars.list[0]) + ' shifts differ from ' + S.vars.list[0].label + '</p>' : '') + '<ul class="varstats">' +
         '<li class="' + (isCov ? 'best' : '') + '"><b>' + s.ok + ' / ' + s.open + '</b> days at target' + (s.low ? ' · <span class="bad">' + s.low + ' below minimum</span>' : '') + '</li>' +
         '<li class="' + (isWish ? 'best' : '') + '"><b>' + s.offGot + ' / ' + s.offReq + '</b> days off granted · ' + s.unmet + ' wishes missed</li>' +
         '<li class="' + (isFair ? 'best' : '') + '">Saturdays <b>' + s.satMin + '–' + s.satMax + '</b> each · evenings differ by <b>' + s.evSpread + '%</b></li>' +
@@ -1645,23 +1735,32 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     });
     return out;
   }
+  function ruleChip(r) {
+    if (r.bad.length) return { k: 'bad', t: 'Not allowed', d: r.bad[0] };
+    if (r.warn.length) return { k: 'warn', t: 'Check', d: r.warn.join(' ') };
+    return { k: 'ok', t: 'Fits the rules', d: '' };
+  }
   function swapSheet() {
     if (!S.swap || !S.pub) return '';
     var c = pubCtx(), me = meMember(), mi = pIdxOf(me.id), date = S.swap.date, di = c ? dayIdx(c.pr, date) : -1;
     if (di < 0 || mi < 0) return '';
     var mine = SH_NAME[c.st[mi][di]];
     var pend = boardDocs('swap').filter(function (x) { return x.from === me.id && x.date === date && (x.status === 'pending' || x.status === 'accepted'); })[0];
-    var h = '<div class="swapsheet"><div class="row between"><h3>Change ' + fmtLong(date) + ' (' + shiftLabel(mine).toLowerCase() + ')</h3><button class="btn small ghost" data-act="swapclose">Close</button></div>';
-    if (pend) return h + '<p class="muted">You already asked ' + esc(nameOf(pend.to)) + ': ' + esc(stText(pend)) + '.</p></div>';
-    var opts = swapOptions(me.id, date);
-    h += '<p class="hint">Ask a colleague to take this shift, or to swap with you. They accept, then the organizer approves. The labour rules are checked for both of you.</p>';
+    var h = '<div class="sheet-bd" data-act="swapbd"><div class="sheet" role="dialog" aria-modal="true" aria-label="Change shift"><span class="grab"></span>' +
+      '<div class="sh-head"><div><small>Change shift</small><h3>' + fmtLong(date) + '</h3></div><span class="chip ' + mine + '">' + mine + '</span><button class="iconbtn" data-act="swapclose" aria-label="Close">×</button></div>';
+    if (pend) return h + '<p class="muted">You already asked ' + esc(nameOf(pend.to)) + ': ' + esc(stText(pend)) + '.</p></div></div>';
+    var opts = swapOptions(me.id, date), rank = { ok: 0, warn: 1, bad: 2 };
+    opts.forEach(function (o) { o.chip = ruleChip(o.res); });
+    opts.sort(function (x, y) { return rank[x.chip.k] - rank[y.chip.k]; });
+    h += '<p class="hint">Ask a colleague to take your shift or to swap. They accept, then the organizer confirms.</p><div class="solist">';
     if (!opts.length) h += '<p class="muted">Nobody is free to take this day or swap with you.</p>';
     opts.forEach(function (o) {
-      var m = memberById(o.mid), bad = o.res.bad.length;
-      h += '<div class="swaprow">' + av(m, 'sm') + '<div class="sr1"><b>' + esc(m.name) + '</b><span class="muted small">' + (o.type === 'cover' ? 'Is off. Takes your shift' + (o.asked ? ' (asked for this day off)' : '') : 'Works ' + shiftLabel(o.theirs).toLowerCase() + '. You swap') + '</span>' + ruleBadge(o.res) + '</div>' +
-        '<button class="btn small' + (bad ? '' : ' primary') + '" data-act="swapsend" data-q="' + esc(o.mid) + '" data-t="' + o.type + '"' + (bad ? ' disabled' : '') + '>Ask</button></div>';
+      var m = memberById(o.mid), bad = o.chip.k === 'bad';
+      h += '<div class="so ' + o.chip.k + '">' + av(m, 'md') + '<div class="so1"><b>' + esc(m.name) + '</b><span class="muted small">' + (o.type === 'cover' ? 'Is off, takes your shift' + (o.asked ? ' (wanted this day off)' : '') : 'Works ' + shiftLabel(o.theirs).toLowerCase() + ', swaps with you') + '</span></div>' +
+        '<span class="pill ' + o.chip.k + '">' + o.chip.t + '</span><button class="btn small' + (bad ? '' : ' primary') + '" data-act="swapsend" data-q="' + esc(o.mid) + '" data-t="' + o.type + '"' + (bad ? ' disabled' : '') + '>Ask</button>' +
+        (o.chip.d ? '<p class="so-d">' + esc(o.chip.d) + '</p>' : '') + '</div>';
     });
-    return h + '</div>';
+    return h + '</div></div></div>';
   }
   function swapLines(list, mode, me) {
     return list.map(function (x) {
@@ -1722,7 +1821,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     if (!S.pub) return h;
     var c = boardDocs('chg')[0], mine = myChanges(m.id);
     if (c && c.at > chgSeen() && mine.length) {
-      h += '<div class="card homecard chgcard"><h2>Your schedule changed</h2>' + mine.map(function (it) { return '<div class="chgrow"><b>' + fmtLong(it.d) + '</b><span><s>' + shiftLabel(it.f) + '</s> → <b>' + shiftLabel(it.t) + '</b></span></div>'; }).join('') + '<div class="row"><button class="btn small" data-act="chgseen">Got it</button></div></div>';
+      h += '<div class="card homecard chgcard"><h2>Your schedule changed</h2>' + mine.slice(0, 5).map(function (it) { return '<div class="chgrow"><b>' + fmtLong(it.d) + '</b><span><s>' + shiftLabel(it.f) + '</s> → <b>' + shiftLabel(it.t) + '</b></span></div>'; }).join('') + (mine.length > 5 ? '<p class="muted small">+ ' + (mine.length - 5) + ' more in My month.</p>' : '') + '<div class="row"><button class="btn small" data-act="chgseen">Got it</button></div></div>';
     }
     var sw = boardDocs('swap');
     var inc = sw.filter(function (x) { return x.to === m.id && x.status === 'pending' && x.date >= TODAY; });
@@ -1850,9 +1949,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
       var s = st[p][d.i];
       if (s === 1 || s === 2) { var h = civil ? civH(p, d.date) : sh; plan += h; if (d.date < TODAY) done += h; } else if (s === 3 && !civil) pto += sh;
     });
-    var total = plan + pto, norm = civil ? 0 : pr.norm.normH, mx = Math.max(total, norm, 1);
-    var note = civil ? 'Planned hours on your civil contract.' : 'Monthly norm ' + norm + ' h' + (pto ? ', includes ' + pto + ' h of leave' : '') + (Math.abs(total - norm) < 0.1 ? '. Right on target.' : total > norm ? '. ' + r1(total - norm) + ' h over.' : '. ' + r1(norm - total) + ' h under.');
-    return '<div class="card hourscard"><div class="row between"><h2>Hours this month</h2><b class="hnum">' + r1(done) + '<span> of ' + r1(total) + ' h</span></b></div><div class="hbar"><i class="done" style="width:' + (done / mx * 100) + '%"></i><i class="plan" style="width:' + ((total - done) / mx * 100) + '%"></i>' + (norm ? '<em style="left:' + (norm / mx * 100) + '%" title="Monthly norm"></em>' : '') + '</div><p class="hint">' + note + '</p></div>';
+    var total = plan + pto, norm = civil ? 0 : pr.norm.normH, mx = Math.max(total, norm, 1), R = 34, C = 2 * Math.PI * R;
+    function arc(f) { return (C * Math.min(1, f)).toFixed(1) + ' ' + C.toFixed(1); }
+    var tick = '';
+    if (norm) { var ang = norm / mx * 2 * Math.PI - Math.PI / 2; tick = '<line x1="' + (44 + (R - 8) * Math.cos(ang)).toFixed(1) + '" y1="' + (44 + (R - 8) * Math.sin(ang)).toFixed(1) + '" x2="' + (44 + (R + 8) * Math.cos(ang)).toFixed(1) + '" y2="' + (44 + (R + 8) * Math.sin(ang)).toFixed(1) + '" class="tick"/>'; }
+    var status = civil ? 'Planned hours on your civil contract' : Math.abs(total - norm) < 0.1 ? 'Right on the monthly norm' : total > norm ? r1(total - norm) + ' h over the monthly norm' : r1(norm - total) + ' h under the monthly norm';
+    return '<div class="card hourscard"><div class="hring"><svg viewBox="0 0 88 88" role="img" aria-label="' + r1(done) + ' of ' + r1(total) + ' hours"><circle class="trk" cx="44" cy="44" r="' + R + '"/><circle class="pln" cx="44" cy="44" r="' + R + '" stroke-dasharray="' + arc(total / mx) + '" transform="rotate(-90 44 44)"/><circle class="dn" cx="44" cy="44" r="' + R + '" stroke-dasharray="' + arc(done / mx) + '" transform="rotate(-90 44 44)"/>' + tick + '<text x="44" y="47" text-anchor="middle">' + r1(done) + '</text><text x="44" y="60" text-anchor="middle" class="sm">hours</text></svg>' +
+      '<div class="hr1"><h2>Hours this month</h2><p><b>' + r1(total) + ' h</b> planned' + (norm ? ' of ' + norm + ' h norm' : '') + '</p><p class="hint">' + status + (pto ? '. Includes ' + pto + ' h of leave.' : '.') + '</p></div></div></div>';
   }
 
   /* ---------------- team leave over the next months ---------------- */
@@ -1875,10 +1978,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     S.leave = res; S.leaveAt = Date.now(); S.leaveBusy = false; softRender();
   }
   function leaveCard() {
-    loadLeave(false);
+    if (foldOpen('leave', false)) loadLeave(false);
     var emp = S.cfg.members.filter(function (m) { return !m.civil; }).length, cv = S.cfg.cov.wd, ideal = cv.iAM + cv.iPM, min = cv.mAM + cv.mPM;
     var h = '<div class="card homecard"><h2>Team leave, next months</h2><p class="hint">How many colleagues asked for leave each day. Names stay private.</p>';
-    if (!S.leave) return h + '<p class="muted">Loading…</p></div>';
+    if (!S.leave) return h + '<div class="skel s1"></div><div class="skel s2"></div><div class="skel s2"></div></div>';
     leaveMonths().forEach(function (ym) {
       var L = S.leave[ym] || { cnt: {}, mine: {} }, a = ym.split('-'), dim = E.daysInMonth(+a[0], +a[1]), lead = E.dowMon0(ym + '-01'), cells = '';
       for (var b = 0; b < lead; b++) cells += '<i class="lc blank"></i>';
@@ -2113,9 +2216,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 
   /* ---------------- people: colours, avatars, PIN ---------------- */
   var PAL = ['#c4503f', '#b4690a', '#6f8a12', '#1f8a5c', '#12808f', '#3763c4', '#6847c2', '#a23ca0', '#c23d74', '#566871'];
-  function pcol(m) { var h = 0, s = String((m && m.id) || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
+  var EMO = ['🙂', '😎', '🦊', '🐼', '🐯', '🦉', '🌻', '🍀', '⚡', '🎧', '☕', '🚀'];
+  function profOf(m) { return (S.prof && m && S.prof[m.id]) || null; }
+  function pcol(m) { var pf = profOf(m); if (pf && pf.c && PAL.indexOf(pf.c) >= 0) return pf.c; var h = 0, s = String((m && m.id) || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
   function inits(name) { var w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase(); }
-  function av(m, size, extra) { return '<span class="av ' + (size || 'md') + (extra ? ' ' + extra : '') + '" style="--pc:' + pcol(m) + '" aria-hidden="true">' + esc(inits(m.name)) + '</span>'; }
+  function av(m, size, extra) { var pf = profOf(m), emo = pf && pf.e; return '<span class="av ' + (size || 'md') + (emo ? ' emo' : '') + (extra ? ' ' + extra : '') + '" style="--pc:' + pcol(m) + '" aria-hidden="true">' + esc(emo || inits(m.name)) + '</span>'; }
   function dot(m) { return '<i class="pdot" style="--pc:' + pcol(m) + '"></i>'; }
   function meMember() { return S.cfg.members.filter(function (m) { return m.id === S.me; })[0] || S.cfg.members[0]; }
   function priv() { return Data.mode === 'cloud' && !Data.isAdmin; }
@@ -2213,6 +2318,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   function splashView() {
     return '<div class="splash"><span class="who-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15.5" rx="3.5"/><path d="M3.5 9.5h17M9.2 9.5V20M14.8 9.5V20"/></svg></span><b>Team Shift Planner</b><span class="bar"><i></i></span></div>';
   }
+  function foldOpen(key, def) { return S.fold && S.fold[key] !== undefined ? S.fold[key] : def; }
+  function foldify(html, key, def) {
+    var m = /^<div class="card([^"]*)">(<div class="row between">)?<h2>([\s\S]*?)<\/h2>(<span class="badge[^>]*>[\s\S]*?<\/span>)?(<\/div>)?([\s\S]*)<\/div>$/.exec(html || '');
+    if (!m) return html || '';
+    return '<details class="card fold' + m[1] + '" data-fold="' + key + '"' + (foldOpen(key, def) ? ' open' : '') + '><summary><h2>' + m[3] + '</h2>' + (m[4] || '') + '</summary><div class="fbody">' + m[6] + '</div></details>';
+  }
   function homeTab() {
     var m = meMember(), p = S.cfg.members.indexOf(m), rq = E.normReq(S.reqs[m.id]), c = reqCounts(rq), civil = !!m.civil;
     var now = new Date(), hr = now.getHours(), greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
@@ -2222,19 +2333,19 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     h += boardHome(m, p) + weekStrip(p) + deniedCard(p, 3);
     var sent = !!S.reqs[m.id], closed = S.meta && S.meta.requestsClosed, dl = S.meta && S.meta.deadline, left = '';
     if (dl) { var dd = Math.round((Date.parse(dl) - Date.parse(now.getFullYear() + '-' + E.pad(now.getMonth() + 1) + '-' + E.pad(now.getDate()))) / 86400000); left = dd < 0 ? 'deadline passed' : dd === 0 ? 'due today' : dd + (dd === 1 ? ' day left' : ' days left'); }
-    h += '<div class="card homecard"><div class="row between"><h2>Your requests · ' + monthLabel(S.ym) + '</h2><span class="badge ' + (sent ? 'ok' : 'warn') + '">' + (sent ? 'Sent' : 'Not sent yet') + '</span></div>' +
+    h += foldify('<div class="card homecard"><div class="row between"><h2>Your requests · ' + monthLabel(S.ym) + '</h2><span class="badge ' + (sent ? 'ok' : 'warn') + '">' + (sent ? 'Sent' : 'Not sent yet') + '</span></div>' +
       '<div class="herostats flat">' + (civil ? '<span><b>' + c.work + '</b> days</span><span><b>' + civTotal(rq) + '</b> hours</span>' : '<span><b>' + c.PTO + '</b> PTO</span><span><b>' + c.OFF + '</b> OFF</span><span><b>' + c.wish + '</b> wishes</span>') + '</div>' +
       (closed ? '<p class="hint">Requests are closed for this month.</p>' : dl ? '<p class="hint">Deadline <b>' + esc(dl) + '</b> · ' + left + '</p>' : '') +
-      '<div class="row"><button class="btn primary" data-act="tab" data-t="requests">' + (sent ? 'Edit my requests' : 'Add my requests') + '</button>' + (S.shown ? '<button class="btn" data-act="homemonth">My month</button>' : '') + '</div></div>';
-    h += recapCard(p) + (S.shown && p >= 0 ? calendarCard() : '') + leaveCard();
+      '<div class="row"><button class="btn primary" data-act="tab" data-t="requests">' + (sent ? 'Edit my requests' : 'Add my requests') + '</button>' + (S.shown ? '<button class="btn" data-act="homemonth">My month</button>' : '') + '</div></div>', 'req', !sent);
+    h += foldify(recapCard(p), 'recap', true) + (S.shown && p >= 0 ? foldify(calendarCard(), 'cal', false) : '') + foldify(leaveCard(), 'leave', false);
     var hf = !civil && histFacts(m.id);
-    if (hf) h += '<div class="card homecard"><h2>Last month, fairly</h2><div class="herostats flat"><span><b>' + hf.sat + '</b> Saturdays</span><span><b>' + hf.denied + '</b> day-off request' + (hf.denied === 1 ? '' : 's') + ' not granted</span></div><p class="hint">' +
-      (hf.denied ? 'The planner gives your day-off requests a small boost this month. ' : '') + (hf.sat > hf.mean + 0.4 ? 'You worked more Saturdays than average, so it will try to give you fewer.' : hf.sat < hf.mean - 0.4 ? 'You worked fewer Saturdays than average, so you may get a few more.' : (hf.denied ? '' : 'Nothing to make up for. It keeps things even from month to month.')) + '</p></div>';
+    if (hf) h += foldify('<div class="card homecard"><h2>Last month, fairly</h2><div class="herostats flat"><span><b>' + hf.sat + '</b> Saturdays</span><span><b>' + hf.denied + '</b> day-off request' + (hf.denied === 1 ? '' : 's') + ' not granted</span></div><p class="hint">' +
+      (hf.denied ? 'The planner gives your day-off requests a small boost this month. ' : '') + (hf.sat > hf.mean + 0.4 ? 'You worked more Saturdays than average, so it will try to give you fewer.' : hf.sat < hf.mean - 0.4 ? 'You worked fewer Saturdays than average, so you may get a few more.' : (hf.denied ? '' : 'Nothing to make up for. It keeps things even from month to month.')) + '</p></div>', 'fair', false);
     var n = S.cfg.members.length, got = S.cfg.members.filter(function (x) { return S.reqs[x.id]; }).length;
     var teamAv = Data.isAdmin ? S.cfg.members.map(function (x) { return '<span class="avw' + (S.reqs[x.id] ? ' ok' : '') + '" title="' + esc(x.name) + (S.reqs[x.id] ? ' · sent' : ' · not yet') + '">' + av(x, 'md') + '<em></em></span>'; }).join('')
       : S.cfg.members.map(function (x, k) { return '<span class="pip' + (k < got ? ' on' : '') + '"></span>'; }).join('');
-    h += '<div class="card homecard"><h2>Team</h2><div class="avrow">' + teamAv + '</div><p class="hint">' + got + ' of ' + n + ' have sent their requests for ' + monthLabel(S.ym) + '.</p>' +
-      (Data.isAdmin ? '<div class="row"><button class="btn" data-act="tab" data-t="schedule">Open schedule builder</button></div>' : '') + '</div>';
+    h += foldify('<div class="card homecard"><h2>Team</h2><div class="avrow">' + teamAv + '</div><p class="hint">' + got + ' of ' + n + ' have sent their requests for ' + monthLabel(S.ym) + '.</p>' +
+      (Data.isAdmin ? '<div class="row"><button class="btn" data-act="tab" data-t="schedule">Open schedule builder</button></div>' : '') + '</div>', 'team', !!Data.isAdmin);
     return h;
   }
   function roleBadge() {
@@ -2384,11 +2495,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     }
     var mine = S.schedView === 'mine', p = personIndex();
     var views = '<div class="row viewbar"><div class="sub full"><button data-act="sview" data-v="mine" aria-pressed="' + mine + '">My month</button><button data-act="sview" data-v="team" aria-pressed="' + !mine + '">Team</button></div>' +
-      (mine ? '<select id="sp" data-act="sp" aria-label="Show schedule of">' + cfg.members.map(function (m, k) { return '<option value="' + esc(m.id) + '"' + (k === p ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+      (mine ? '<select id="sp" data-act="sp" aria-label="Show schedule of">' + cfg.members.map(function (m, k) { return '<option value="' + esc(m.id) + '"' + (k === p ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select>' : '<button class="chipbtn' + (S.onlyMe ? ' on' : '') + '" data-act="onlyme" aria-pressed="' + !!S.onlyMe + '">Only me</button>') + '</div>';
     var main;
-    if (mine) main = '<div class="stack">' + views + mineCalendar(p) + swapSheet() + '<div class="legend"><span><span class="chip AM">AM</span> ' + cfg.shifts.AM.start + '–' + cfg.shifts.AM.end + '</span><span><span class="chip PM">PM</span> ' + cfg.shifts.PM.start + '–' + cfg.shifts.PM.end + '</span><span><span class="chip PTO">PTO</span> leave</span></div></div>';
+    if (mine) main = '<div class="stack">' + views + mineCalendar(p) + '<div class="legend"><span><span class="chip AM">AM</span> ' + cfg.shifts.AM.start + '–' + cfg.shifts.AM.end + '</span><span><span class="chip PM">PM</span> ' + cfg.shifts.PM.start + '–' + cfg.shifts.PM.end + '</span><span><span class="chip PTO">PTO</span> leave</span></div></div>';
     else main = '<div class="stack">' + views + (an ? summaryFacts(an) : '') + rosterGrid() + legend() + '</div>';
-    var out = (admin ? head : '') + (mine ? heroCard(p) : '') + '<div class="card">' + main + '</div>' + (mine ? deniedCard(p, 99) + (p === pIdxOf(S.me) ? calendarCard() : '') : '');
+    var out = (mine ? swapSheet() : '') + (admin ? head : '') + (mine ? heroCard(p) : '') + '<div class="card">' + main + '</div>' + (mine ? deniedCard(p, 99) + (p === pIdxOf(S.me) ? calendarCard() : '') : '');
     if (!admin) out += (bar ? '<div class="card"><div class="stack">' + bar + '</div></div>' : '') + '<div class="card"><div class="stack">' + facts + '</div></div>';
     return out + (an ? issuesCard(an) : '');
   }
@@ -2415,11 +2526,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     });
     h += '<th class="stat">Shifts</th><th class="stat">Hours</th><th class="stat">PM %</th><th class="stat">Sat</th></tr></thead><tbody>';
     cfg.members.forEach(function (m, p) {
+      if (S.onlyMe && m.id !== S.me) return;
       var pp = an.people[p], pins = (S.draft && S.draft.pins && S.draft.pins[m.id]) || {};
       h += '<tr class="' + (m.id === S.me ? 'me' : '') + '"><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
-        var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (d.dow === 0 ? ' mon' : '');
+        var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (d.dow === 0 ? ' mon' : '') + (d.date === TODAY ? ' today' : '');
         var ed = edit && s !== 3 && !m.civil; if (ed) cls += ' edit';
         if (pr.offReq[p][d.i]) cls += s === 1 || s === 2 ? ' denied' : ' wantoff';
         if (pins[d.date] && Data.isAdmin) cls += ' pinned';
@@ -2674,8 +2786,18 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
       '<button class="btn" data-act="closereq">' + (S.meta && S.meta.requestsClosed ? 'Reopen requests' : 'Close requests') + '</button>' +
       '<span class="muted small">Closing stops everyone else from editing; you can still change anything.</span></div></div>';
   }
+  function saveProf(patch) {
+    var m = meMember(), cur = Object.assign({}, (S.prof && S.prof[m.id]) || {}, patch, { mid: m.id, at: new Date().toISOString() });
+    S.prof = Object.assign({}, S.prof); S.prof[m.id] = cur; render();
+    Data.setDoc('requests/prof_' + m.id, cur).catch(function () { toast('Could not save your look. Check your connection.'); });
+  }
+  function lookCard() {
+    if (!S.meChosen || Data.mode === 'live') return '';
+    var m = meMember(), pf = profOf(m) || {}, cur = pcol(m);
+    return '<div class="card"><h2>Your look</h2><p class="hint">Your color and avatar show up for the whole team.</p><div class="swatches">' + PAL.map(function (c) { return '<button class="sw' + (cur === c ? ' on' : '') + '" style="--pc:' + c + '" data-act="profcol" data-c="' + c + '" aria-label="Color" aria-pressed="' + (cur === c) + '"></button>'; }).join('') + '</div><div class="emos"><button class="emob' + (!pf.e ? ' on' : '') + '" data-act="profemo" data-e="" aria-pressed="' + !pf.e + '">' + esc(inits(m.name)) + '</button>' + EMO.map(function (e) { return '<button class="emob' + (pf.e === e ? ' on' : '') + '" data-act="profemo" data-e="' + e + '" aria-pressed="' + (pf.e === e) + '">' + e + '</button>'; }).join('') + '</div></div>';
+  }
   function appearanceCard() {
-    return '<div class="card"><h2>Appearance</h2><p class="hint">Applies to this device only.</p><div class="seg">' + [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-act="theme" data-v="' + o[0] + '" aria-pressed="' + (S.theme === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+    return lookCard() + '<div class="card"><h2>Appearance</h2><p class="hint">Applies to this device only.</p><div class="seg">' + [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) { return '<button data-act="theme" data-v="' + o[0] + '" aria-pressed="' + (S.theme === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
   }
   function memberSettings() {
     var m = meMember();
@@ -2768,6 +2890,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     if (S.login) { root.innerHTML = loginView(); return; }
     if (!S.loaded && !S.slow && Data.mode !== 'live') { root.innerHTML = splashView(); return; }
     if (needWho()) { root.innerHTML = whoView(); window.scrollTo(0, 0); return; }
+    document.body.classList.toggle('noscroll', !!S.swap);
     var gw = $('.gridwrap'), left = gw ? gw.scrollLeft : 0;
     var body = S.tab === 'home' ? homeTab() : S.tab === 'schedule' ? scheduleTab() : S.tab === 'requests' ? requestsTab() : settingsTab();
     root.innerHTML = header() + '<div class="wrap"><main>' + banner() + body + '</main></div>';
@@ -2801,11 +2924,12 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   /* ---------------- events ---------------- */
   function updateReq(mut, noRender) {
     if (!canEditReq()) { toast('Requests are read-only for you right now.'); return; }
-    var cur = clone(E.normReq(S.reqs[S.me]));
+    var first = !S.reqs[S.me], cur = clone(E.normReq(S.reqs[S.me]));
     mut(cur); cur.month = S.ym; cur.mid = S.me; cur.updatedAt = new Date().toISOString(); S.prevTok++; S.prev = null;
     S.reqs[S.me] = cur; recompute();
     if (!noRender) render();
     queueSave('requests/' + S.ym + '_' + S.me, cur);
+    if (first) burst('Requests saved');
   }
   function setPath(o, path, v) { var p = path.split('.'); for (var i = 0; i < p.length - 1; i++) o = o[p[i]]; o[p[p.length - 1]] = v; }
   function markDirty() {
@@ -2823,25 +2947,29 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     copy: function () { copyText(exportRows().map(function (r) { return r.join('\t'); }).join('\n')); },
     swapstart: function (t) { S.tab = 'schedule'; S.schedView = 'mine'; S.sp = null; S.swap = { date: t.dataset.d }; render(); setTimeout(function () { var el = document.querySelector('.swapsheet'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30); },
     swapclose: function () { S.swap = null; render(); },
+    onlyme: function () { S.onlyMe = !S.onlyMe; render(); },
+    profcol: function (t) { saveProf({ c: t.dataset.c }); },
+    profemo: function (t) { saveProf({ e: t.dataset.e }); },
+    swapbd: function (t, e) { if (e && e.target === t) { S.swap = null; render(); } },
     swapsend: function (t) {
       var me = meMember(), date = S.swap && S.swap.date, c = pubCtx(); if (!date || !c) return;
       var o = swapOptions(me.id, date).filter(function (x) { return x.mid === t.dataset.q && x.type === t.dataset.t; })[0]; if (!o || o.res.bad.length) return;
       var di = dayIdx(c.pr, date);
       boardPut({ kind: 'swap', id: 's' + rid(), ym: S.ym, date: date, type: o.type, from: me.id, to: o.mid, fromShift: SH_NAME[c.st[pIdxOf(me.id)][di]], toShift: o.theirs, status: 'pending', at: new Date().toISOString() });
-      S.swap = null; render(); toast('Request sent to ' + nameOf(o.mid) + '. They will see it on Home.');
+      S.swap = null; render(); burst('Request sent'); toast('Request sent to ' + nameOf(o.mid) + '. They will see it on Home.');
     },
     swapacc: function (t) {
       var x = boardGet(t.dataset.id); if (!x || x.status !== 'pending') return;
       if (swapStale(x)) { x.status = 'stale'; boardPut(x); render(); toast('The schedule changed since this request.'); return; }
       if (lawDelta(swapMods(x)).bad.length) { toast('This swap would break a labour rule, so it cannot be accepted.'); return; }
-      x.status = 'accepted'; x.acceptedAt = new Date().toISOString(); boardPut(x); render(); toast('Accepted. The organizer will confirm it.');
+      x.status = 'accepted'; x.acceptedAt = new Date().toISOString(); boardPut(x); render(); burst('Accepted'); toast('Accepted. The organizer will confirm it.');
     },
     swapdec: function (t) { var x = boardGet(t.dataset.id); if (!x) return; x.status = 'declined'; boardPut(x); render(); },
     swapcancel: function (t) { var x = boardGet(t.dataset.id); if (!x) return; x.status = 'cancelled'; boardPut(x); render(); },
     swapok: function (t) {
       var x = boardGet(t.dataset.id); if (!x || x.status !== 'accepted') return;
       if (swapStale(x)) { x.status = 'stale'; boardPut(x); render(); toast('The schedule changed since this request. It was closed.'); return; }
-      applyMods(swapMods(x)); x.status = 'approved'; x.approvedAt = new Date().toISOString(); boardPut(x); render(); toast('Swap approved and the schedule is updated.');
+      applyMods(swapMods(x)); x.status = 'approved'; x.approvedAt = new Date().toISOString(); boardPut(x); render(); confetti(); toast('Swap approved and the schedule is updated.');
     },
     swapno: function (t) { var x = boardGet(t.dataset.id); if (!x) return; x.status = 'rejected'; boardPut(x); render(); },
     oshpost: function (t) {
@@ -2858,7 +2986,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     oshok: function (t) {
       var o = boardGet(t.dataset.id); if (!o || o.status !== 'claimed') return;
       var el = openEligible(o.claimedBy, o); if (!el.ok) { o.status = 'open'; o.claimedBy = null; boardPut(o); render(); toast('That person no longer fits. The shift is open again.'); return; }
-      applyMods([{ mid: o.claimedBy, date: o.date, v: SH_CODE[o.shift] }]); o.status = 'filled'; boardPut(o); render(); toast('Done. The schedule is updated.');
+      applyMods([{ mid: o.claimedBy, date: o.date, v: SH_CODE[o.shift] }]); o.status = 'filled'; boardPut(o); render(); confetti(); toast('Done. The schedule is updated.');
     },
     oshno: function (t) { var o = boardGet(t.dataset.id); if (!o) return; o.status = 'open'; o.claimedBy = null; boardPut(o); render(); },
     chgseen: function () { var c = boardDocs('chg')[0]; try { localStorage.setItem('shiftplan:chgseen:' + S.ym, c ? c.at : new Date().toISOString()); } catch (e) { } render(); },
@@ -3051,6 +3179,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
     }
   };
 
+  document.addEventListener('toggle', function (e) {
+    var d = e.target; if (!d || !d.dataset || !d.dataset.fold) return;
+    S.fold[d.dataset.fold] = d.open;
+    if (d.dataset.fold === 'leave' && d.open) { loadLeave(false).then(function () { }); render(); }
+  }, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-act]');
     if (!t) { if (!e.target.closest('#menu')) closeMenu(); return; }

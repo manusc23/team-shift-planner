@@ -107,7 +107,7 @@ export default {
         const prev = prevMonth(ym);
         const r = await stat();
         const rs = await db
-          .prepare("SELECT path, data FROM docs WHERE team=? AND (path IN ('config/main', ?, ?, ?, ?, ?) OR path LIKE ? ESCAPE '\\')")
+          .prepare("SELECT path, data FROM docs WHERE team=? AND (path IN ('config/main', ?, ?, ?, ?, ?) OR path LIKE ? ESCAPE '\\' OR path LIKE 'requests/prof\\_%' ESCAPE '\\')")
           .bind(team, 'monthmeta/' + ym, 'schedules/' + ym, 'drafts/' + ym, 'schedules/' + prev, 'drafts/' + prev, 'requests/' + ym + '\\_%')
           .all();
         const docs = {};
