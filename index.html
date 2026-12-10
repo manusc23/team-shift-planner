@@ -646,6 +646,13 @@ details.fold.recap > summary h2 { font-size: 18px; }
 .av.emo { font-size: 1.15em; letter-spacing: 0; }
 .av.sm.emo { font-size: 14px; } .av.md.emo { font-size: 20px; } .av.lg.emo { font-size: 30px; } .av.xl.emo { font-size: 34px; }
 
+/* v19: civil full day */
+.tool.t-CFULL { --c: var(--ink); --cb: var(--line); }
+.cal .day.on-CFULL { background: linear-gradient(90deg, var(--am-bg) 50%, var(--pm-bg) 50%); border-color: var(--ink); }
+.chip.ALL { background: linear-gradient(90deg, var(--am-bg) 50%, var(--pm-bg) 50%); color: var(--ink); }
+.c.r-CFULL, td.c.full { background: linear-gradient(90deg, var(--am) 50%, var(--pm) 50%); color: var(--surface); font-size: 11px; }
+.who.w-CFULL { background: linear-gradient(90deg, var(--am) 50%, var(--pm) 50%); color: var(--surface); } .who.w-CFULL b { color: var(--surface); }
+
 </style>
 </head>
 <body>
@@ -724,7 +731,8 @@ details.fold.recap > summary h2 { font-size: 18px; }
       offAllowance: 4,
       prioTokens: 2,
       pin: false,
-      reqView: 'anon'
+      reqView: 'anon',
+      swaps: true
     };
   }
   function normReq(r) {
@@ -794,7 +802,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
       startH: [0, hm(cfg.shifts.AM.start), hm(cfg.shifts.PM.start), 0],
       endH: [0, hm(cfg.shifts.AM.end), hm(cfg.shifts.PM.end), 0],
       wAM: cfg.dropFirst === 'PM' ? 1.4 : 1, wPM: cfg.dropFirst === 'AM' ? 1.4 : 1,
-      civil: [], offW: [], wishW: [], satBias: [], fixed: [], offReq: [], wish: [], wkOff: [], satPref: [], share: [], reqs: [], ptoCount: [],
+      civil: [], full: [], fullH: hm(cfg.shifts.PM.end) - hm(cfg.shifts.AM.start) - (cfg.shifts.AM.brk || 0) / 60, offW: [], wishW: [], satBias: [], fixed: [], offReq: [], wish: [], wkOff: [], satPref: [], share: [], reqs: [], ptoCount: [],
       pinned: [], free: [], wkOpen: new Int16Array(nW), wkTarget: new Float64Array(nW),
       bufCap: new Int16Array(nW), bufCred: new Float64Array(nW), ignoredPto: []
     };
@@ -807,7 +815,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     for (var w = 0; w < nW; w++) pr.wkTarget[w] = openTotal ? pr.T * pr.wkOpen[w] / openTotal : 0;
     cfg.members.forEach(function (mem, p) {
       var rq = normReq(reqs[mem.id]); pr.reqs.push(rq);
-      var fx = new Int8Array(N).fill(-1), off = new Uint8Array(N), wish = new Uint8Array(N);
+      var fx = new Int8Array(N).fill(-1), off = new Uint8Array(N), wish = new Uint8Array(N), fl = new Uint8Array(N);
       var offW = new Float64Array(N).fill(1), wishW = new Float64Array(N).fill(1);
       var hh = hist && hist[mem.id], credit = hh ? Math.min(0.12, 0.04 * (hh.denied || 0)) : 0;
       var hs = hist ? Object.keys(hist).map(function (k) { return hist[k].sat || 0; }) : [];
@@ -831,7 +839,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
         }
         var r = rq.days[d.date];
         if (civil) { // civil contract: what they ask for is what they get
-          if (r === 'CAM') fx[i] = 1; else if (r === 'CPM') fx[i] = 2; else if (r === 'CANY') free.push(i); else fx[i] = 0;
+          if (r === 'CAM') fx[i] = 1; else if (r === 'CPM') fx[i] = 2; else if (r === 'CFULL') { fx[i] = 1; fl[i] = 1; } else if (r === 'CANY') free.push(i); else fx[i] = 0;
           continue;
         }
         if (r === 'PTO') { fx[i] = 3; pto++; continue; }
@@ -847,7 +855,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
         free.push(i);
       }
       pr.offW.push(offW); pr.wishW.push(wishW);
-      pr.fixed.push(fx); pr.offReq.push(off); pr.wish.push(wish); pr.free.push(free);
+      pr.full.push(fl); pr.fixed.push(fx); pr.offReq.push(off); pr.wish.push(wish); pr.free.push(free);
       var mask = 0; (rq.wkOff || []).forEach(function (x) { mask |= (1 << x); });
       pr.wkOff.push(mask); pr.satPref.push(rq.satPref);
       pr.share.push(pr.mul.even ? 0.5 : Math.max(0.1, Math.min(0.9, 0.5 + 0.2 * rq.shiftPref)));
@@ -907,7 +915,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
   function dayCost(pr, i, st) {
     var d = pr.days[i]; if (!d.open) return 0;
     var a = 0, b = 0;
-    for (var p = 0; p < pr.P; p++) { var s = st[p][i]; if (s === 1) a++; else if (s === 2) b++; }
+    for (var p = 0; p < pr.P; p++) { var s = st[p][i]; if (s === 1) { a++; if (pr.full[p][i]) b++; } else if (s === 2) b++; }
     var c = d.cov;
     var sa = Math.max(0, c.iAM - a), sb = Math.max(0, c.iPM - b);
     var cm = pr.mul.cover, cost = cm * 45 * (pr.wAM * sa * sa + pr.wPM * sb * sb);
@@ -943,7 +951,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     var st = [];
     for (p = 0; p < P; p++) { var r = new Int8Array(N); for (i = 0; i < N; i++) r[i] = pr.fixed[p][i] < 0 ? 0 : pr.fixed[p][i]; st.push(r); }
     var a = new Int16Array(N), b = new Int16Array(N);
-    for (p = 0; p < P; p++) for (i = 0; i < N; i++) { if (st[p][i] === 1) a[i]++; else if (st[p][i] === 2) b[i]++; }
+    for (p = 0; p < P; p++) for (i = 0; i < N; i++) { if (st[p][i] === 1) { a[i]++; if (pr.full[p][i]) b[i]++; } else if (st[p][i] === 2) b[i]++; }
     var order = []; for (p = 0; p < P; p++) order.push(p);
     for (i = P - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
     var lim = pr.limits;
@@ -1107,7 +1115,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
           intervals.push([i * 1440 + pr.startH[s] * 60, i * 1440 + pr.endH[s] * 60, i, s]);
           if (d.inMonth) {
             W++; if (s === 2) PM++; if (d.sat) sat++;
-            if (civil) { var ch = pr.reqs[p].hours[d.date]; cH += ch > 0 ? ch : pr.norm.shiftH; }
+            if (civil) { var ch = pr.full[p][i] ? pr.fullH : pr.reqs[p].hours[d.date]; cH += ch > 0 ? ch : pr.norm.shiftH; }
             if (pr.offReq[p][i]) offDenied.push(d.date);
             var w = pr.wish[p][i];
             if (w === 1) unmet.push(fmtD(d.date) + ': wanted off');
@@ -1160,7 +1168,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     for (i = 0; i < N; i++) {
       var d2 = pr.days[i]; if (!d2.open) continue; openDays++;
       var a = 0, b = 0, names = [];
-      for (p = 0; p < P; p++) { var s2 = st[p][i]; if (s2 === 1) a++; else if (s2 === 2) b++; if ((s2 === 1 || s2 === 2) && d2.hol && !pr.civil[p]) names.push(cfg.members[p].name); }
+      for (p = 0; p < P; p++) { var s2 = st[p][i]; if (s2 === 1) { a++; if (pr.full[p][i]) b++; } else if (s2 === 2) b++; if ((s2 === 1 || s2 === 2) && d2.hol && !pr.civil[p]) names.push(cfg.members[p].name); }
       var c = d2.cov, status = 'ok';
       if (a < c.mAM || b < c.mPM) status = 'low'; else if (a < c.iAM || b < c.iPM) status = 'under';
       if (status === 'low') { cMin++; issues.push({ sev: 'error', cat: 'coverage', date: d2.date, msg: fmtD(d2.date) + ': ' + a + ' morning / ' + b + ' evening, below the minimum (' + c.mAM + '/' + c.mPM + ').' }); }
@@ -1209,6 +1217,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     { k: 'CAM', label: 'Morning', sub: 'I work this morning', chip: 'AM', short: 'AM', civil: true, tip: 'You will work the morning shift that day.' },
     { k: 'CPM', label: 'Evening', sub: 'I work this evening', chip: 'PM', short: 'PM', civil: true, tip: 'You will work the evening shift that day.' },
     { k: 'CANY', label: 'Either', sub: 'morning or evening', chip: 'ANY', short: 'Any', civil: true, tip: 'You will work that day; the planner picks morning or evening.' },
+    { k: 'CFULL', label: 'Full day', sub: 'the whole day', chip: 'ALL', short: 'All', civil: true, tip: 'You will work the whole day, from the morning start to the evening end. It counts as morning and evening cover.' },
     { k: 'POFF', label: 'Prefer off', sub: '', chip: 'OFF', short: 'off?', tip: '', hidden: true },
     { k: 'CLR', label: 'Clear', sub: 'remove a request', chip: 'OFF', short: '', tip: 'Remove a request from a day.' }
   ];
@@ -1411,6 +1420,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     if (d.dropFirst) o.dropFirst = d.dropFirst;
     if (typeof d.offAllowance === 'number') o.offAllowance = d.offAllowance;
     if (typeof d.pin === 'boolean') o.pin = d.pin;
+    if (typeof d.swaps === 'boolean') o.swaps = d.swaps;
     if (typeof d.prioTokens === 'number') o.prioTokens = d.prioTokens;
     if (d.reqView === 'anon' || d.reqView === 'none') o.reqView = d.reqView;
     return o;
@@ -1867,13 +1877,14 @@ details.fold.recap > summary h2 { font-size: 18px; }
     var m = S.cfg.members[p];
     return '<div class="card homecard"><h2>Days off that did not fit</h2><p class="hint">Here is why, with a day that might work as a swap.</p>' + den.slice(0, limit).map(function (d) {
       var w = whyNot(p, d);
-      return '<div class="bl"><p><b>' + fmtLong(d.date) + '</b>: ' + esc(w.why) + '</p>' + (w.alt ? '<p class="muted small">The team has a spare person on ' + fmtLong(w.alt.date) + (Data.canWrite && m.id === S.me && S.pub ? '. <button class="linkbtn" data-act="swapstart" data-d="' + w.alt.date + '">Ask for a swap that day</button>' : '.') + '</p>' : '') + '</div>';
+      return '<div class="bl"><p><b>' + fmtLong(d.date) + '</b>: ' + esc(w.why) + '</p>' + (w.alt ? '<p class="muted small">The team has a spare person on ' + fmtLong(w.alt.date) + (Data.canWrite && m.id === S.me && S.pub && S.cfg.swaps !== false ? '. <button class="linkbtn" data-act="swapstart" data-d="' + w.alt.date + '">Ask for a swap that day</button>' : '.') + '</p>' : '') + '</div>';
     }).join('') + (den.length > limit ? '<p class="muted small">+ ' + (den.length - limit) + ' more in My month.</p>' : '') + '</div>';
   }
 
   /* ---------------- calendar export ---------------- */
   function shiftTimesFor(p, nm, date) {
     var sh = S.cfg.shifts[nm], hrs = civH(p, date), a = hmNum(sh.start), b = hmNum(sh.end);
+    if (isFullH(hrs)) return [hmNum(S.cfg.shifts.AM.start), hmNum(S.cfg.shifts.PM.end)];
     if (hrs && hrs < S.pr.norm.shiftH) { if (nm === 'AM') b = a + hrs; else a = b - hrs; }
     return [a, b];
   }
@@ -1885,7 +1896,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
       var s = st[p][d.i]; if (s !== 1 && s !== 2) return;
       var nm = E.NAME[s], t = shiftTimesFor(p, nm, d.date), dd = d.date.replace(/-/g, '');
       L.push('BEGIN:VEVENT', 'UID:' + d.date + '-' + m.id + '@shiftplan', 'DTSTAMP:' + stamp, 'DTSTART:' + dd + 'T' + fmtT(t[0]).replace(':', '') + '00', 'DTEND:' + dd + 'T' + fmtT(t[1]).replace(':', '') + '00',
-        'SUMMARY:' + (nm === 'AM' ? 'Work: morning shift' : 'Work: evening shift'), 'TRANSP:OPAQUE', 'END:VEVENT');
+        'SUMMARY:' + (isFullH(civH(p, d.date)) ? 'Work: full day' : nm === 'AM' ? 'Work: morning shift' : 'Work: evening shift'), 'TRANSP:OPAQUE', 'END:VEVENT');
     });
     L.push('END:VCALENDAR');
     return L.join('\r\n') + '\r\n';
@@ -1927,7 +1938,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
         var s = st[p][d.i], x = x0 + k * colW + 2, w = colW - 4;
         if (s === 0) { g.fillStyle = '#f1f4f3'; rr(x, y + 4, w, rowH - 8, 7); g.fill(); return; }
         var c = COL[s]; g.fillStyle = c[0]; rr(x, y + 4, w, rowH - 8, 7); g.fill();
-        g.fillStyle = c[1]; g.font = '700 12px ' + F; g.textAlign = 'center'; g.fillText(c[2], x + w / 2, y + 25);
+        g.fillStyle = c[1]; g.font = '700 12px ' + F; g.textAlign = 'center'; g.fillText(m.civil && (s === 1 || s === 2) && isFullH(civH(p, d.date)) ? 'ALL' : c[2], x + w / 2, y + 25);
       });
     });
     g.textAlign = 'left'; g.fillStyle = '#5a6b68'; g.font = '500 12px ' + F; g.fillText('Grey = day off · PTO = leave · Sundays are off', pad, H - 20);
@@ -2042,13 +2053,19 @@ details.fold.recap > summary h2 { font-size: 18px; }
   var CIV_HRS = [4, 5, 6, 7, 8];
   function civH(p, date) {
     var m = S.cfg.members[p]; if (!m || !m.civil) return 0;
-    var rq = S.pr && S.pr.reqs[p], h = rq && rq.hours ? rq.hours[date] : 0;
+    var rq = S.pr && S.pr.reqs[p];
+    if (rq && rq.days && rq.days[date] === 'CFULL') return S.pr.fullH;
+    var h = rq && rq.hours ? rq.hours[date] : 0;
     return h > 0 ? h : S.pr.norm.shiftH;
   }
+  function isFullH(h) { return !!S.pr && h > S.pr.norm.shiftH + 0.01; }
+  function shLab(nm, h) { return isFullH(h) ? 'ALL' : nm; }
+  function shWord(nm, h) { return isFullH(h) ? 'Full day' : nm === 'AM' ? 'Morning' : 'Evening'; }
   function fmtT(x) { var h = Math.floor(x + 1e-9), mi = Math.round((x - h) * 60); return E.pad(h) + ':' + E.pad(mi); }
   function hmNum(s) { var q = s.split(':'); return (+q[0]) + (+q[1]) / 60; }
   function shiftSpan(nm, hrs) { // civil short days: morning starts on time, evening ends on time
     var sh = S.cfg.shifts[nm];
+    if (isFullH(hrs)) return S.cfg.shifts.AM.start + '–' + S.cfg.shifts.PM.end;
     if (!hrs || hrs >= S.pr.norm.shiftH) return sh.start + '–' + sh.end;
     return nm === 'AM' ? sh.start + '–' + fmtT(hmNum(sh.start) + hrs) : fmtT(hmNum(sh.end) - hrs) + '–' + sh.end;
   }
@@ -2114,7 +2131,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     var code = await pack({ t: 'req', ym: S.ym, mid: S.me, name: m.name, rq: { days: days, hours: hrsOut, prio: prioOut, shiftPref: rq.shiftPref, satPref: rq.satPref, wkOff: rq.wkOff, note: rq.note } });
     var sp = SHIFT_PREF.filter(function (x) { return x[0] === rq.shiftPref; })[0], sat = SAT_PREF.filter(function (x) { return x[0] === rq.satPref; })[0];
     var L = ['Shift requests · ' + m.name + ' · ' + monthLabel(S.ym)];
-    var parts = [['PTO', 'PTO'], ['OFF', 'OFF'], ['PAM', 'Morning wish'], ['PPM', 'Evening wish'], ['CAM', 'Works mornings'], ['CPM', 'Works evenings'], ['CANY', 'Works (either shift)']].map(function (x) { var d = listDays({ days: days }, x[0]); return d ? x[1] + ': ' + d : ''; }).filter(Boolean);
+    var parts = [['PTO', 'PTO'], ['OFF', 'OFF'], ['PAM', 'Morning wish'], ['PPM', 'Evening wish'], ['CAM', 'Works mornings'], ['CPM', 'Works evenings'], ['CANY', 'Works (either shift)'], ['CFULL', 'Works full days']].map(function (x) { var d = listDays({ days: days }, x[0]); return d ? x[1] + ': ' + d : ''; }).filter(Boolean);
     L.push(parts.length ? parts.join(' · ') : 'No day-specific requests');
     var hg = {}; Object.keys(rq.hours).forEach(function (k) { if (k.indexOf(S.ym) === 0 && days[k] && rq.hours[k] > 0 && rq.hours[k] < 8) (hg[rq.hours[k]] = hg[rq.hours[k]] || []).push(+k.slice(8)); });
     Object.keys(hg).sort().forEach(function (h) { L.push('Short days: ' + h + ' h on ' + hg[h].sort(function (x, y) { return x - y; }).join(', ')); });
@@ -2125,7 +2142,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
   }
   async function importRequests(text) {
     var codes = findCodes(text), ok = [], bad = 0, other = {};
-    var VALID = { PTO: 1, OFF: 1, POFF: 1, PAM: 1, PPM: 1, CAM: 1, CPM: 1, CANY: 1 };
+    var VALID = { PTO: 1, OFF: 1, POFF: 1, PAM: 1, PPM: 1, CAM: 1, CPM: 1, CANY: 1, CFULL: 1 };
     for (var i = 0; i < codes.length; i++) {
       var o = await unpack(codes[i]);
       if (!o || o.t !== 'req' || !o.rq || !/^\d{4}-\d{2}$/.test(o.ym || '')) { bad++; continue; }
@@ -2311,7 +2328,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     if (!ds.length) return '';
     var cells = ds.map(function (d) {
       var s = st[p][d.i], nm = E.NAME[s], hrs = civH(p, d.date);
-      return '<div class="wd s-' + nm + (d.date === TODAY ? ' today' : '') + (d.inMonth ? '' : ' out') + '"><small>' + DOW[d.dow].slice(0, 3) + '</small><b>' + dayNum(d.date) + '</b>' + (s === 1 || s === 2 ? '<span class="chip ' + nm + '">' + nm + '</span>' : s === 3 ? '<span class="chip PTO">PTO</span>' : '<span class="off">OFF</span>') + (hrs && hrs < pr.norm.shiftH && (s === 1 || s === 2) ? '<small class="hh">' + hrs + ' h</small>' : '') + '</div>';
+      return '<div class="wd s-' + nm + (d.date === TODAY ? ' today' : '') + (d.inMonth ? '' : ' out') + '"><small>' + DOW[d.dow].slice(0, 3) + '</small><b>' + dayNum(d.date) + '</b>' + (s === 1 || s === 2 ? '<span class="chip ' + (isFullH(hrs) ? 'ALL' : nm) + '">' + shLab(nm, hrs) + '</span>' : s === 3 ? '<span class="chip PTO">PTO</span>' : '<span class="off">OFF</span>') + (hrs && hrs < pr.norm.shiftH && (s === 1 || s === 2) ? '<small class="hh">' + hrs + ' h</small>' : '') + '</div>';
     }).join('');
     return '<div class="card homecard"><h2>' + (td ? 'This week' : 'First week of ' + monthLabel(S.ym)) + '</h2><div class="weekstrip">' + cells + '</div></div>';
   }
@@ -2387,11 +2404,12 @@ details.fold.recap > summary h2 { font-size: 18px; }
   /* ---- schedule tab ---- */
 
   function civTotal(rq) {
-    var t = 0, full = S.pr ? S.pr.norm.shiftH : 8;
-    Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0 && /^C/.test(rq.days[k])) t += rq.hours[k] > 0 ? rq.hours[k] : full; });
+    var t = 0, pb = S.pr || S.prBase, full = pb ? pb.norm.shiftH : 8;
+    Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0 && /^C/.test(rq.days[k])) t += rq.days[k] === 'CFULL' && pb ? pb.fullH : rq.hours[k] > 0 ? rq.hours[k] : full; });
     return Math.round(t * 10) / 10;
   }
   function hoursPicker() {
+    if (curTool(true) === 'CFULL') { var pf = S.pr || S.prBase; return '<div class="field hpick"><span class="lab">Full day</span><span class="muted small">Works the whole day, ' + S.cfg.shifts.AM.start + '–' + S.cfg.shifts.PM.end + ' (' + (pf ? pf.fullH : 9.5) + ' h paid). It counts as morning and evening cover. Hours per day do not apply.</span></div>'; }
     var cur = S.civHrs || 8;
     return '<div class="field hpick"><span class="lab">Hours per day</span><div class="seg wrap">' + CIV_HRS.map(function (n) {
       return '<button data-act="civhrs" data-v="' + n + '" aria-pressed="' + (cur === n) + '">' + n + ' h</button>';
@@ -2406,7 +2424,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
   function capacityFacts(pr) {
     var supply = 0, ideal = 0, min = 0, totalPto = 0;
     pr.cfg.members.forEach(function (m, p) {
-      if (m.civil) { pr.days.forEach(function (d) { var v = pr.reqs[p].days[d.date]; if (d.inMonth && d.open && (v === 'CAM' || v === 'CPM' || v === 'CANY')) supply++; }); return; }
+      if (m.civil) { pr.days.forEach(function (d) { var v = pr.reqs[p].days[d.date]; if (d.inMonth && d.open && (v === 'CAM' || v === 'CPM' || v === 'CANY' || v === 'CFULL')) supply++; }); return; }
       supply += Math.max(0, pr.T - pr.ptoCount[p]); totalPto += pr.ptoCount[p];
     });
     pr.days.forEach(function (d) { if (d.open) { ideal += d.cov.iAM + d.cov.iPM; min += d.cov.mAM + d.cov.mPM; } });
@@ -2429,8 +2447,8 @@ details.fold.recap > summary h2 { font-size: 18px; }
     var h;
     if (first) {
       var nm = E.NAME[st[p][first.i]];
-      h = '<div class="hero s-' + nm + '"><div class="k">' + esc(k) + '</div><div class="big">' + (first.date === TODAY ? 'Today' : fmtLong(first.date)) + '</div><div class="t">' + (nm === 'AM' ? 'Morning' : 'Evening') + ' · ' + shiftSpan(nm, civH(p, first.date)) + (civH(p, first.date) && civH(p, first.date) < pr.norm.shiftH ? ' · ' + civH(p, first.date) + ' h' : '') + '</div>' +
-        (then ? '<div class="then">Then ' + fmtLong(then.date) + ' · ' + (E.NAME[st[p][then.i]] === 'AM' ? 'Morning' : 'Evening') + '</div>' : '');
+      h = '<div class="hero s-' + nm + '"><div class="k">' + esc(k) + '</div><div class="big">' + (first.date === TODAY ? 'Today' : fmtLong(first.date)) + '</div><div class="t">' + shWord(nm, civH(p, first.date)) + ' · ' + shiftSpan(nm, civH(p, first.date)) + (civH(p, first.date) && civH(p, first.date) < pr.norm.shiftH ? ' · ' + civH(p, first.date) + ' h' : '') + '</div>' +
+        (then ? '<div class="then">Then ' + fmtLong(then.date) + ' · ' + shWord(E.NAME[st[p][then.i]], civH(p, then.date)) + '</div>' : '');
     } else {
       h = '<div class="hero none"><div class="k">' + esc(m.name) + '</div><div class="big">No more shifts in ' + monthLabel(S.ym) + '</div>';
     }
@@ -2439,7 +2457,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
   }
   function mineCalendar(p) {
     var pr = S.pr, st = S.st, days = pr.days.filter(function (d) { return d.inMonth; }), m = S.cfg.members[p];
-    var own = m.id === S.me && !m.civil && Data.canWrite && S.pub && S.shown && JSON.stringify(S.shown.cells) === JSON.stringify(S.pub.cells);
+    var own = m.id === S.me && !m.civil && S.cfg.swaps !== false && Data.canWrite && S.pub && S.shown && JSON.stringify(S.shown.cells) === JSON.stringify(S.pub.cells);
     var ch = {}; myChanges(m.id).forEach(function (it) { ch[it.d] = 1; });
     var sw = {}; boardDocs('swap').forEach(function (x) { if ((x.status === 'pending' || x.status === 'accepted') && (x.from === m.id || x.to === m.id)) sw[x.date] = 1; });
     var cal = DOW.map(function (d) { return '<div class="h">' + d + '</div>'; }).join('');
@@ -2449,7 +2467,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
       var s = st[p][d.i], nm = E.NAME[s];
       var cls = 'day s-' + nm + (d.hol ? ' hol' : '') + (d.date === TODAY ? ' today' : '') + (d.date < TODAY ? ' past' : '') + (ch[d.date] ? ' chg' : '') + (sw[d.date] ? ' swp' : '');
       var inner = '<span class="n">' + dayNum(d.date) + '</span>' +
-        (s === 0 ? '<span class="off">OFF</span>' : '<span class="chip ' + nm + '">' + nm + '</span>' + (civH(p, d.date) && civH(p, d.date) < pr.norm.shiftH ? '<small class="hh">' + civH(p, d.date) + ' h</small>' : '')) +
+        (s === 0 ? '<span class="off">OFF</span>' : '<span class="chip ' + (isFullH(civH(p, d.date)) ? 'ALL' : nm) + '">' + shLab(nm, civH(p, d.date)) + '</span>' + (civH(p, d.date) && civH(p, d.date) < pr.norm.shiftH ? '<small class="hh">' + civH(p, d.date) + ' h</small>' : '')) +
         (ch[d.date] ? '<small class="tagchg">changed</small>' : sw[d.date] ? '<small class="tagchg">swap asked</small>' : '');
       var tap = own && (s === 1 || s === 2) && d.date >= TODAY;
       cal += tap ? '<button class="' + cls + '" data-act="swapstart" data-d="' + d.date + '" aria-label="Change ' + fmtLong(d.date) + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
@@ -2531,11 +2549,11 @@ details.fold.recap > summary h2 { font-size: 18px; }
       h += '<tr class="' + (m.id === S.me ? 'me' : '') + '"><td class="name">' + dot(m) + esc(m.name) + (m.civil ? '<span class="tag">civil</span>' : '') + '</td>';
       cols.forEach(function (d) {
         if (!d.open) { h += '<td class="closed"></td>'; return; }
-        var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (d.dow === 0 ? ' mon' : '') + (d.date === TODAY ? ' today' : '');
+        var s = st[p][d.i], nm = E.NAME[s], cls = 'c s-' + nm + (m.civil && (s === 1 || s === 2) && isFullH(civH(p, d.date)) ? ' full' : '') + (d.dow === 0 ? ' mon' : '') + (d.date === TODAY ? ' today' : '');
         var ed = edit && s !== 3 && !m.civil; if (ed) cls += ' edit';
         if (pr.offReq[p][d.i]) cls += s === 1 || s === 2 ? ' denied' : ' wantoff';
         if (pins[d.date] && Data.isAdmin) cls += ' pinned';
-        h += '<td class="' + cls + '" ' + (ed ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date) + (m.civil && (s === 1 || s === 2) ? ' · ' + shiftSpan(nm, civH(p, d.date)) + ' (' + civH(p, d.date) + ' h)' : '')) + '">' + nm + (m.civil && (s === 1 || s === 2) && civH(p, d.date) < pr.norm.shiftH ? '<i class="hh">' + civH(p, d.date) + '</i>' : '') + '</td>';
+        h += '<td class="' + cls + '" ' + (ed ? 'data-act="cell" data-m="' + esc(m.id) + '" data-d="' + d.date + '"' : '') + ' title="' + esc(m.name + ' · ' + fmtLong(d.date) + (m.civil && (s === 1 || s === 2) ? ' · ' + shiftSpan(nm, civH(p, d.date)) + ' (' + civH(p, d.date) + ' h)' : '')) + '">' + (m.civil && (s === 1 || s === 2) ? shLab(nm, civH(p, d.date)) : nm) + (m.civil && (s === 1 || s === 2) && civH(p, d.date) < pr.norm.shiftH ? '<i class="hh">' + civH(p, d.date) + '</i>' : '') + '</td>';
       });
       var bad = !m.civil && pp.credit !== pp.T;
       h += '<td class="stat' + (bad ? ' bad' : '') + '">' + (m.civil ? pp.credit : pp.credit + '/' + pp.T) + '</td><td class="stat' + (bad ? ' bad' : '') + '">' + pp.hours + '</td><td class="stat">' + Math.round(pp.pmShare * 100) + '</td><td class="stat">' + pp.sat + '</td></tr>';
@@ -2584,7 +2602,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
   function applyMark(rq, dt, tool) {
     if (tool === 'CLR') { delete rq.days[dt]; delete rq.hours[dt]; delete rq.prio[dt]; return; }
     var chr = S.civHrs || 8; rq.days[dt] = tool;
-    if (/^C/.test(tool) && chr < 8) rq.hours[dt] = chr; else delete rq.hours[dt];
+    if (/^C/.test(tool) && tool !== 'CFULL' && chr < 8) rq.hours[dt] = chr; else delete rq.hours[dt];
     if (S.prio && PRIO_TYPES.test(tool) && (rq.prio[dt] || prioUsed(rq) < prioMax())) rq.prio[dt] = true;
     else { if (S.prio && PRIO_TYPES.test(tool) && !rq.prio[dt]) toast('No priority requests left this month.'); delete rq.prio[dt]; }
   }
@@ -2676,7 +2694,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
     if (closed) html += '<div class="notice">' + (Data.isAdmin ? 'Requests are closed for the team. You can still edit as organizer.' : 'The organizer closed requests for ' + monthLabel(S.ym) + '. Your entries are read-only.') + (S.meta.deadline ? ' Deadline was ' + esc(S.meta.deadline) + '.' : '') + '</div>';
     else if (S.meta && S.meta.deadline) html += '<div class="notice info">Please send your requests by <b>' + esc(S.meta.deadline) + '</b>.</div>';
     if (!Data.canWrite) html += '<div class="notice">You have view-only access. Ask the organizer to share the page with you as Contributor so your requests can be saved.</div>';
-    var counts = { PTO: 0, OFF: 0, PAM: 0, PPM: 0, CAM: 0, CPM: 0, CANY: 0 };
+    var counts = { PTO: 0, OFF: 0, PAM: 0, PPM: 0, CAM: 0, CPM: 0, CANY: 0, CFULL: 0 };
     Object.keys(rq.days).forEach(function (k) { if (k.indexOf(S.ym) === 0 && counts[rq.days[k]] !== undefined) counts[rq.days[k]]++; });
     var civil = isCivilId(S.me), cur = curTool(civil);
     var tools = TOOLS.filter(function (t) { return civil ? (t.civil || t.k === 'CLR') : (!t.hidden && !t.civil); }).map(function (t) {
@@ -2692,7 +2710,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
       var t = TOOLS.filter(function (x) { return x.k === v; })[0];
       cal += '<button class="day' + (v ? ' on-' + v : '') + (d.hol ? ' hol' : '') + (S.rangeMode && S.anchor === d.date ? ' anchor' : '') + (d.date === TODAY ? ' today' : '') + '" data-act="day" data-d="' + d.date + '"' + (can ? '' : ' disabled') + '><span class="n">' + dayNum(d.date) + '</span>' + (d.hol ? '<small class="muted">' + esc(d.hol.name) + '</small>' : '') + (t ? '<span class="chip ' + t.chip + '">' + t.short + '</span>' : '') + (t && /^C/.test(v) && rq.hours[d.date] > 0 && rq.hours[d.date] < 8 ? '<small class="hh">' + rq.hours[d.date] + ' h</small>' : '') + (v && rq.prio[d.date] && PRIO_TYPES.test(v) ? '<i class="star">★</i>' : '') + (heat && heat[d.date] ? '<i class="heat h-' + heat[d.date].lvl + '" title="' + (heat[d.date].off ? heat[d.date].off + ' teammate' + (heat[d.date].off > 1 ? 's' : '') + ' already off' : 'nobody else is off') + '"></i>' : '') + '</button>';
     });
-    html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<span class="offmeter">' + (civil ? 'Days you work: <b>' + (counts.CAM + counts.CPM + counts.CANY) + '</b> · <b>' + civTotal(rq) + ' h</b>' : 'OFF days: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested') + '</span></div></div>';
+    html += '<div class="card"><div class="row" style="align-items:flex-end">' + memberSelect() + '<span class="offmeter">' + (civil ? 'Days you work: <b>' + (counts.CAM + counts.CPM + counts.CANY + counts.CFULL) + '</b> · <b>' + civTotal(rq) + ' h</b>' : 'OFF days: <b>' + offCount + '</b> of ' + S.cfg.offAllowance + ' suggested') + '</span></div></div>';
     var hint = civil ? 'Pick the shift and how many hours you work, then tap or drag across the days. Everything you mark is planned exactly as you ask; days you leave empty are days off.' : S.rangeMode ? (S.anchor ? 'Now tap the last day of the range.' : 'Tap the first day of the range.') : 'Choose a type, then tap the days, or drag across several. Tap a marked day again to remove it.';
     html += '<div class="card"><h2>' + monthLabel(S.ym) + '</h2><p class="hint small">' + hint + (civil ? '' : ' PTO is always kept; OFF is granted when coverage allows; Morning and Evening are wishes.') + '</p><div class="stack"><div class="tools">' + tools + '</div>' + (civil ? hoursPicker() : prioPicker(rq)) + '<div class="cal">' + cal + '</div>' + (heat ? '<div class="heatleg"><span><i class="heat h-ok"></i>plenty of cover</span><span><i class="heat h-under"></i>getting tight</span><span><i class="heat h-low"></i>crowded</span><em>based on teammates’ requests, no names</em></div>' : '') + shortcutsBlock() + '</div></div>' + (civil ? '' : previewCard());
     var dis = can ? '' : ' disabled';
@@ -2723,7 +2741,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
         var v = rqs[i].days[d.date];
         if (m.civil) { if (v === 'CAM' || v === 'CPM' || v === 'CANY') av++; } else if (v !== 'OFF' && v !== 'PTO') av++;
         if (!v) return;
-        var lab = v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : v === 'PPM' ? 'PM' : v === 'CAM' ? 'AM' : v === 'CPM' ? 'PM' : 'AM/PM';
+        var lab = v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' ? 'AM' : v === 'PPM' ? 'PM' : v === 'CAM' ? 'AM' : v === 'CPM' ? 'PM' : v === 'CFULL' ? 'ALL' : 'AM/PM';
         if (anon) chipList.push({ k: (m.id === S.me ? '0' : '1') + lab + v, h: '<span class="who w-' + v + (m.id === S.me ? ' mine' : '') + '">' + (m.id === S.me ? '<b>You</b>' : '') + lab + '</span>' });
         else chips += '<span class="who w-' + v + '"><b>' + esc(m.name) + '</b>' + lab + '</span>';
       });
@@ -2758,7 +2776,7 @@ details.fold.recap > summary h2 { font-size: 18px; }
         var v = rq.days[d.date];
         if (m.civil) { if (v === 'CAM' || v === 'CPM' || v === 'CANY') avail[d.date] = (avail[d.date] || 0) + 1; } else if (v !== 'OFF' && v !== 'PTO') avail[d.date] = (avail[d.date] || 0) + 1;
         var t = TOOLS.filter(function (x) { return x.k === v; })[0];
-        h += '<td class="c' + (d.dow === 0 ? ' mon' : '') + ' ' + (v === 'PTO' ? 's-PTO' : v ? 'r-' + v : 's-OFF') + '">' + (t ? (v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' || v === 'CAM' ? 'AM' : v === 'CANY' ? 'Any' : 'PM') : '') + '</td>';
+        h += '<td class="c' + (d.dow === 0 ? ' mon' : '') + ' ' + (v === 'PTO' ? 's-PTO' : v ? 'r-' + v : 's-OFF') + '">' + (t ? (v === 'OFF' ? 'OFF' : v === 'PTO' ? 'PTO' : v === 'POFF' ? 'off?' : v === 'PAM' || v === 'CAM' ? 'AM' : v === 'CANY' ? 'Any' : v === 'CFULL' ? 'All' : 'PM') : '') + '</td>';
       });
       var u = S.reqs[m.id] && S.reqs[m.id].updatedAt;
       h += '<td class="stat small">' + (an0 ? '' : (u ? new Date(u).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '–')) + '</td></tr>';
@@ -2851,6 +2869,8 @@ details.fold.recap > summary h2 { font-size: 18px; }
       '<div class="field"><label for="ms">Max Saturdays per person per month</label><input id="ms" type="number" min="0" max="5" data-cfg="limits.maxSat" data-num="1" value="' + (c.limits.maxSat || 0) + '"' + dis + '><span class="muted small">0 means no limit. Does not apply to civil contracts.</span></div>' +
       '<div class="field"><label for="pt">Priority requests per person per month</label><input id="pt" type="number" min="0" max="5" data-cfg="prioTokens" data-num="1" value="' + (c.prioTokens === undefined ? 2 : c.prioTokens) + '"' + dis + '><span class="muted small">Starred requests win clashes. 0 turns it off.</span></div>' +
       '<div class="field"><label for="oa">Suggested day-off requests per month</label><input id="oa" type="number" min="0" max="10" data-cfg="offAllowance" data-num="1" value="' + c.offAllowance + '"' + dis + '></div></div></div>';
+    h += '<div class="card"><h2>After publishing</h2><p class="hint">Once the schedule is published, a teammate can tap one of their shifts and ask a colleague to swap or cover it. The colleague accepts, then you approve, and everyone sees the change. Civil contracts use Open shifts for this.</p>' +
+      '<label class="switch" style="margin:6px 0;display:flex"><input type="checkbox" data-act="flag" data-k="swaps"' + (c.swaps !== false ? ' checked' : '') + dis + '><span>Teammates can ask each other to swap shifts</span></label><p class="hint small">Press Save settings to apply.</p></div>';
     var y = +S.ym.slice(0, 4), hols = E.holidays(y).filter(function (x) { return E.dowMon0(x.date) !== 6; });
     h += '<div class="card"><h2>Public holidays ' + y + '</h2><p class="hint">Holidays on Sunday are skipped. Tick the days your team works. Working a holiday needs consent and gives that person another day off in the same month, so check with HR before ticking.</p><table class="plain"><thead><tr><th>Holiday</th><th>Date</th><th>Team works</th></tr></thead><tbody>' +
       hols.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="nowrap">' + fmtLong(x.date) + '</td><td><label class="switch"><input type="checkbox" data-act="holtoggle" data-id="' + x.id + '"' + (c.openHol[x.id] ? ' checked' : '') + dis + '> <span>' + (c.openHol[x.id] ? 'Open' : 'Closed') + '</span></label></td></tr>'; }).join('') + '</tbody></table></div>';

@@ -84,10 +84,12 @@ export default {
             if (v !== 'AM' && v !== 'PM') continue;
             let hrs = me.civil && rq && rq.hours && rq.hours[date] > 0 ? rq.hours[date] : 0;
             let a = hmn(sh[v].start), b = hmn(sh[v].end);
-            if (hrs && hrs < shiftH) { if (v === 'AM') b = a + hrs; else a = b - hrs; }
+            const isFull = !!(me.civil && rq && rq.days && rq.days[date] === 'CFULL');
+            if (isFull) { a = hmn(sh.AM.start); b = hmn(sh.PM.end); }
+            else if (hrs && hrs < shiftH) { if (v === 'AM') b = a + hrs; else a = b - hrs; }
             const dd = date.replace(/-/g, '');
             L.push('BEGIN:VEVENT', 'UID:' + date + '-' + mid + '@shiftplan', 'DTSTAMP:' + stamp, 'DTSTART:' + dd + 'T' + ft(a) + '00', 'DTEND:' + dd + 'T' + ft(b) + '00',
-              'SUMMARY:' + (v === 'AM' ? 'Work: morning shift' : 'Work: evening shift'), 'DESCRIPTION:' + (v === 'AM' ? 'Morning' : 'Evening') + ' shift', 'TRANSP:OPAQUE', 'END:VEVENT');
+              'SUMMARY:' + (isFull ? 'Work: full day' : v === 'AM' ? 'Work: morning shift' : 'Work: evening shift'), 'DESCRIPTION:' + (isFull ? 'Full day' : (v === 'AM' ? 'Morning' : 'Evening') + ' shift'), 'TRANSP:OPAQUE', 'END:VEVENT');
           }
         }
         L.push('END:VCALENDAR');
